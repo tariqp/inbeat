@@ -1,0 +1,14 @@
+node_modules/
+data/
+.env
+.DS_Store
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+apps/ios/Inbeat/Info.plist
+apps/ios/Inbeat/Inbeat.entitlements
+.nx/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo

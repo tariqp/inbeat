@@ -1,0 +1,20 @@
+{
+  "name": "inbeat",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "nx run-many -t dev",
+    "check": "nx run-many -t typecheck test build"
+  },
+  "devDependencies": {
+    "nx": "^24.1.1",
+    "typescript": "^6.0.0"
+  }
+}
