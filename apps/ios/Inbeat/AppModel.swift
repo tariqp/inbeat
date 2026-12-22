@@ -39,10 +39,15 @@ final class AppModel {
         if defaults.bool(forKey: "installed") { token = Keychain.token } else { Keychain.token = nil }
         defaults.set(true, forKey: "installed")
         #if DEBUG
-        // Run against a local server without signing in; see CONTRIBUTING.md.
+        // Signs in to a local server; see CONTRIBUTING.md. It is remembered, so the app also works when opened by hand.
         let environment = ProcessInfo.processInfo.environment
-        if let url = environment["INBEAT_SERVER"].flatMap(Server.parse) { server = url }
-        if let session = environment["INBEAT_TOKEN"] { token = session; setUp = true }
+        if let url = environment["INBEAT_SERVER"].flatMap(Server.parse), let session = environment["INBEAT_TOKEN"], session != token {
+            server = url
+            defaults.set(url.absoluteString, forKey: "server")
+            token = session
+            Keychain.token = session
+            Kind.allCases.forEach(Health.shared.reset)
+        }
         #endif
     }
 

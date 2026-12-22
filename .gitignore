@@ -12,3 +12,4 @@ apps/ios/Inbeat/Inbeat.entitlements
 out/
 next-env.d.ts
 *.tsbuildinfo
+apps/ios/build/

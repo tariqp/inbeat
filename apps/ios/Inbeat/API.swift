@@ -59,6 +59,8 @@ struct API {
 enum Server {
     /// The hosted server. Change this in a fork.
     static let cloud = URL(string: "https://api.inbeat.app")!
+    /// About the hosted server; whoever runs another one answers for it.
+    static let privacy = URL(string: "https://inbeat.app/privacy")!
 
     /// "health.example.com/" → "https://health.example.com". The sign-in is tied to this exact address.
     static func parse(_ text: String) -> URL? {

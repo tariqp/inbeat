@@ -49,6 +49,11 @@ struct WelcomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("open_server")
+            if !model.usesOwnServer {
+                Link("Privacy", destination: Server.privacy)
+                    .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("open_privacy")
+            }
         }
         .task(id: model.server) { await prepare() }
     }

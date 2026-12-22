@@ -108,6 +108,11 @@ struct AccountView: View {
             Button("Delete account and data") { confirm = true }
                 .buttonStyle(MainButton(filled: false)).accessibilityIdentifier("delete_account")
             ErrorText(text: error, id: "account_error")
+            if !model.usesOwnServer {
+                Link("Privacy", destination: Server.privacy)
+                    .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("open_privacy")
+            }
         }
         .confirmationDialog("Delete everything on \(model.server.host() ?? "the server")?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete account and data", role: .destructive) {

@@ -34,7 +34,9 @@ open Inbeat.xcodeproj
 
 To skip signing in while developing, run `npx nx dev:token inbeat-server`, and set `INBEAT_SERVER=http://localhost:3000` and `INBEAT_TOKEN=<the token>` as environment variables in the Xcode scheme. This only works in debug builds.
 
-On your own iPhone, set your team and your own bundle ID in Xcode, and give the server the same one as `APPLE_APP_ID`. Sign in with Apple needs a paid Apple developer account.
+With a free Apple account, `apps/ios/phone.sh <team ID> <bundle ID>` puts the app on your iPhone, signed in to the server on your Mac. It leaves out Sign in with Apple, which free accounts lack, and has to be repeated every 7 days.
+
+With a paid account, set your team and your own bundle ID in Xcode, and give the server the same one as `APPLE_APP_ID`.
 
 ## Website
 
