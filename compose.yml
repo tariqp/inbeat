@@ -1,0 +1,10 @@
+services:
+  inbeat:
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    env_file: ./apps/server/.env
+    environment: { PORT: 3000 }
+    volumes: [data:/data]
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+volumes:
+  data:

@@ -1,0 +1,288 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { createServer, type Server } from 'node:http';
+import { after, before, test } from 'node:test';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createApp } from '../src/app.ts';
+import type { Config } from '../src/config.ts';
+import { type Db, openDb } from '../src/db.ts';
+import { nonceFor } from '../src/identity.ts';
+import { nights } from '../src/reports.ts';
+import { SCHEMA } from '../src/schema.ts';
+import { Store } from '../src/store.ts';
+import { addDays, dayStart, localDay, localIso } from '../src/time.ts';
+
+let base: string;
+let config: Config;
+let db: Db;
+let store: Store;
+let http: Server;
+let sign: (claims: { iss: string; aud: string; sub: string; nonce: string }) => Promise<string>;
+const TZ = 'Europe/Sarajevo';
+const APPLE = 'https://appleid.apple.com';
+const VERIFIER = 'v'.repeat(50);
+const s256 = (v: string) => createHash('sha256').update(v).digest('base64url');
+
+before(async () => {
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid: 'k', alg: 'RS256' }] });
+  sign = ({ nonce, ...c }) =>
+    new SignJWT({ nonce, email: `${c.sub}@example.com` }).setProtectedHeader({ alg: 'RS256', kid: 'k' })
+      .setIssuer(c.iss).setAudience(c.aud).setSubject(c.sub).setIssuedAt().setExpirationTime('5m').sign(privateKey);
+  http = createServer().listen(0);
+  base = `http://localhost:${(http.address() as AddressInfo).port}`;
+  config = { publicUrl: base, port: 0, database: '', appleAppId: 'app.test', googleClientId: 'google-id', maxUsers: 3, heartRateDays: 90 };
+  db = await openDb(await testDatabase(), SCHEMA);
+  store = new Store(db);
+  http.on('request', createApp(config, store, { apple: jwks, google: jwks }));
+});
+after(async () => {
+  http.close();
+  await db.close();
+});
+
+/** SQLite in memory, or a schema of its own in the Postgres at TEST_DATABASE_URL. */
+async function testDatabase() {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) return ':memory:';
+  const schema = `test_${Date.now()}`;
+  const admin = await openDb(url, `CREATE SCHEMA ${schema}`);
+  await admin.close();
+  return `${url}?options=-c%20search_path%3D${schema}`;
+}
+
+const post = (path: string, body: unknown, token?: string, method = 'POST') =>
+  fetch(base + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
+    body: JSON.stringify(body),
+  });
+
+async function appSignIn(sub: string, nonce?: (challenge: string) => string) {
+  const { challenge } = (await (await post('/api/auth/challenge', {})).json()) as { challenge: string };
+  const identity_token = await sign({ iss: APPLE, aud: 'app.test', sub, nonce: nonce ? nonce(challenge) : nonceFor(config, challenge) });
+  return post('/api/auth/apple', { identity_token, challenge });
+}
+const tokenOf = async (res: Response) => ((await res.json()) as { token: string }).token;
+
+function browser() {
+  let cookie = '';
+  return async (path: string, form?: Record<string, string>) => {
+    const res = await fetch(new URL(path, base), {
+      redirect: 'manual', method: form ? 'POST' : 'GET', headers: { cookie }, body: form && new URLSearchParams(form),
+    });
+    cookie = res.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+    return res;
+  };
+}
+
+async function startAgent(visit: ReturnType<typeof browser>, scope?: string) {
+  const redirect_uri = 'https://agent.example/callback';
+  const client = (await (await post('/register', { client_name: '<b>Agent</b>', redirect_uris: [redirect_uri], token_endpoint_auth_method: 'none' })).json()) as { client_id: string };
+  const query = new URLSearchParams({
+    response_type: 'code', client_id: client.client_id, redirect_uri, code_challenge: s256(VERIFIER), code_challenge_method: 'S256',
+    state: 'xyz', resource: `${base}/mcp`, ...(scope && { scope }),
+  });
+  const res = await visit(`/authorize?${query}`);
+  const location = res.headers.get('location')!;
+  return { client, r: new URL(location, base).searchParams.get('r')!, page: location };
+}
+const token = (form: Record<string, string>) => fetch(`${base}/token`, { method: 'POST', body: new URLSearchParams(form) });
+
+async function connectAgent(app: string, send = true) {
+  const visit = browser();
+  const { client, r, page } = await startAgent(visit);
+  const { code: pair } = (await (await post('/api/pair', {}, app)).json()) as { code: string };
+  assert.equal((await visit('/login/code', { r, code: pair.toLowerCase() })).status, 303);
+  const consent = await (await visit(page)).text();
+  assert.match(consent, /agent\.example/);
+  assert.ok(!consent.includes('<b>Agent</b>'), 'agent names are escaped');
+  const back = new URL((await visit('/login/decide', { r, allow: '1', ...(send && { send: '1' }) })).headers.get('location')!);
+  assert.equal(back.searchParams.get('state'), 'xyz');
+  const form = { grant_type: 'authorization_code', client_id: client.client_id, code: back.searchParams.get('code')!, code_verifier: VERIFIER };
+  const res = await token(form);
+  assert.equal(res.status, 200);
+  assert.equal((await token(form)).status, 400, 'a code works once');
+  return { client, ...((await res.json()) as { access_token: string; refresh_token: string; scope: string }) };
+}
+
+async function mcp(access: string) {
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${access}` } } }));
+  const call = async (name: string, args = {}) => {
+    const r = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] };
+    return { error: !!r.isError, text: r.content[0]!.text, json: () => JSON.parse(r.content[0]!.text) };
+  };
+  return { client, call };
+}
+
+const today = localDay(Date.now(), TZ);
+const intervals = {
+  name: '6 × 800 m', date: addDays(today, 1), sport: 'running', warmup: { duration_seconds: 600 },
+  blocks: [{ repeat: 6, steps: [
+    { type: 'work', distance_meters: 800, pace_seconds_per_km: { fastest: 245, slowest: 255 } },
+    { type: 'recovery', duration_seconds: 120 },
+  ] }],
+  cooldown: { duration_seconds: 600 },
+};
+
+test('from sign-in to a workout on the watch', async () => {
+  const app = await tokenOf(await appSignIn('ana'));
+  const start = dayStart(today, TZ);
+  const HOUR = 3_600_000;
+  const heart_rate = {
+    from: start - HOUR, to: start + HOUR,
+    hours: [{ start: start - HOUR, readings: [3599, 90] }, { start, readings: [0, 50, 1, 70, 60, 63] }],
+  };
+  const body = {
+    timezone: TZ,
+    samples: [
+      { id: 'w', kind: 'workout', start, end: start + HOUR, data: { sport: 'running', distance_meters: 10_000 } },
+      { id: 'v', kind: 'hrv', start, end: start, value: 41.26 }, { id: 'gone', kind: 'hrv', start, end: start, value: 1 },
+    ],
+    heart_rate,
+  };
+  // Sent twice, as after a lost reply: nothing may count double.
+  assert.equal((await post('/api/sync', body, app)).status, 204);
+  assert.equal((await post('/api/sync', { ...body, deleted: ['gone'] }, app)).status, 204);
+  const outside = { ...heart_rate, hours: [{ start: start + 5 * HOUR, readings: [0, 50] }] };
+  assert.equal((await post('/api/sync', { timezone: TZ, heart_rate: outside }, app)).status, 400);
+
+  const agent = await connectAgent(app);
+  const { client, call } = await mcp(agent.access_token);
+  assert.equal((await client.listTools()).tools.length, 7);
+  assert.equal((await call('get_overview')).json().today, today);
+  const days = (await call('get_metric', { metric: 'heart_rate', from: addDays(today, -1), to: today })).json().values;
+  assert.deepEqual(days, [
+    { day: addDays(today, -1), average: 90, min: 90, max: 90, readings: 1 },
+    { day: today, average: 61, min: 50, max: 70, readings: 3 },
+  ]);
+  const at = (ms: number) => new Date(ms).toISOString();
+  const exact = async (resolution: string) =>
+    (await call('get_metric', { metric: 'heart_rate', start: at(start), end: at(start + 60_000), resolution })).json().values;
+  assert.deepEqual((await exact('raw')).map((v: { value: number }) => v.value), [50, 70], 'the end is left out');
+  assert.deepEqual((await exact('minute')).map((v: { average: number }) => v.average), [60]);
+  assert.equal((await call('get_metric', { metric: 'hrv', from: today, to: today })).json().values[0].average, 41.3);
+  assert.ok((await call('get_metric', { metric: 'heart_rate', resolution: 'raw' })).error, 'a month of raw readings is too much');
+  assert.equal((await call('get_workouts', { sport: 'running' })).json().workouts[0].distance_meters, 10_000);
+  assert.equal((await call('get_workouts', { sport: 'cycling' })).json().workouts.length, 0);
+
+  assert.ok((await call('send_workout', { ...intervals, date: addDays(today, -1) })).error);
+  const both = { ...intervals, blocks: [{ repeat: 1, steps: [{ type: 'work', distance_meters: 800, duration_seconds: 60 }] }] };
+  assert.ok((await call('send_workout', both)).error, 'one goal per step');
+  const { id } = (await call('send_workout', intervals)).json();
+  const [planned] = (await (await fetch(`${base}/api/workouts`, { headers: { authorization: `Bearer ${app}` } })).json()) as any[];
+  assert.equal(planned.id, id);
+  assert.equal(planned.plan.blocks[0].repeat, 6);
+  await post(`/api/workouts/${id}`, { status: 'on_watch' }, app, 'PATCH');
+  assert.equal((await call('get_sent_workouts')).json()[0].status, 'on_watch');
+  await call('cancel_workout', { id });
+  await post(`/api/workouts/${id}`, { status: 'on_watch' }, app, 'PATCH');
+  assert.equal((await call('get_sent_workouts')).json()[0].status, 'removing');
+
+  await post('/api/me', { allow_send: false }, app, 'PATCH');
+  assert.ok((await call('send_workout', intervals)).error);
+
+  const refreshed = await token({ grant_type: 'refresh_token', client_id: agent.client.client_id, refresh_token: agent.refresh_token });
+  assert.equal(refreshed.status, 200);
+
+  const agents = (await (await fetch(`${base}/api/agents`, { headers: { authorization: `Bearer ${app}` } })).json()) as { id: string }[];
+  await post(`/api/agents/${agents[0]!.id}`, {}, app, 'DELETE');
+  await assert.rejects(call('get_overview'), 'removing an agent cuts it off at once');
+});
+
+test('users never see each other, and read only means read only', async () => {
+  const app = await tokenOf(await appSignIn('ben'));
+  const agent = await connectAgent(app, false);
+  assert.equal(agent.scope, 'health:read');
+  const { client, call } = await mcp(agent.access_token);
+  assert.ok(!(await client.listTools()).tools.some((t) => t.name === 'send_workout'));
+  assert.deepEqual((await call('get_overview')).json().shared, []);
+  assert.equal((await call('get_workouts')).json().workouts.length, 0);
+});
+
+test('sign-ins for another server, app or browser are refused', async () => {
+  assert.equal((await appSignIn('eve', (c) => nonceFor({ ...config, publicUrl: 'https://other.example' }, c))).status, 401);
+  const { challenge } = (await (await post('/api/auth/challenge', {})).json()) as { challenge: string };
+  const wrong = await sign({ iss: APPLE, aud: 'another.app', sub: 'eve', nonce: nonceFor(config, challenge) });
+  assert.equal((await post('/api/auth/apple', { identity_token: wrong, challenge })).status, 401);
+  assert.equal((await post('/api/sync', { timezone: TZ }, 'nope')).status, 401);
+  assert.equal((await post('/mcp', {})).status, 401);
+
+  const { r, page } = await startAgent(browser());
+  assert.equal((await browser()(page)).status, 400, 'a sign-in page only opens in the browser that started it');
+  assert.equal((await browser()('/login/decide', { r, allow: '1' })).status, 400);
+});
+
+test('Google sign-in: opens the app, but never makes an account from an agent page', async () => {
+  const google = async (visit: ReturnType<typeof browser>, page: string, sub: string) => {
+    const r = new URL(page, base).searchParams.get('r')!;
+    const to = new URL((await visit(`/login/start/google?r=${r}`)).headers.get('location')!);
+    const id_token = await sign({ iss: 'https://accounts.google.com', aud: 'google-id', sub, nonce: to.searchParams.get('nonce')! });
+    return visit('/login/callback/google', { state: to.searchParams.get('state')!, id_token });
+  };
+  const stranger = browser();
+  assert.match(await (await google(stranger, (await startAgent(stranger)).page, 'cat')).text(), /No inbeat account/);
+
+  const visit = browser();
+  const page = (await visit(`/login/app?code_challenge=${s256(VERIFIER)}`)).headers.get('location')!;
+  const back = (await google(visit, page, 'cat')).headers.get('location')!;
+  assert.match(back, /^inbeat:\/\/signed-in\?code=/);
+  const code = new URL(back).searchParams.get('code')!;
+  assert.ok(await tokenOf(await post('/api/auth/code', { code, code_verifier: VERIFIER })));
+
+  assert.equal((await appSignIn('one-too-many')).status, 403, 'MAX_USERS');
+  assert.equal((await appSignIn('ana')).status, 200);
+});
+
+test('wrong codes run out', async () => {
+  const visit = browser();
+  const { r } = await startAgent(visit);
+  for (let i = 0; i < 5; i++) assert.match(await (await visit('/login/code', { r, code: 'AAAA-AAAA' })).text(), /wrong or has expired/);
+  assert.match(await (await visit('/login/code', { r, code: 'AAAA-AAAA' })).text(), /Too many tries/);
+});
+
+test('deleting the account deletes everything', async () => {
+  const app = await tokenOf(await appSignIn('ana'));
+  assert.equal((await post('/api/me', {}, app, 'DELETE')).status, 204);
+  for (const table of ['samples', 'heart_rate_hours', 'planned_workouts']) {
+    const [row] = await db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`);
+    assert.equal(row!.n, 0, table);
+  }
+  assert.equal((await post('/api/pair', {}, app)).status, 401);
+});
+
+test('clean-up drops old heart rate and keeps the rest', async () => {
+  const user = (await store.signIn({ provider: 'apple', subject: 'old' }, 0))!;
+  const old = { id: '1', kind: 'hrv' as const, start: 0, end: 0, value: 1 };
+  await store.sync(user.id, { timezone: 'UTC', samples: [old], deleted: [], heart_rate: { from: 0, to: 3_600_000, hours: [{ start: 0, readings: [0, 60] }] } });
+  await store.cleanUp(90);
+  assert.deepEqual((await store.sharedKinds(user.id)).map((k) => k.kind), ['hrv']);
+});
+
+test('a batch is all or nothing', async () => {
+  const user = (await store.signIn({ provider: 'apple', subject: 'old' }, 0))!;
+  await assert.rejects(db.batch([["UPDATE users SET timezone = 'Changed' WHERE id = ?", user.id], ['INSERT INTO users (id) VALUES (?)', 'x']]));
+  assert.equal((await store.user(user.id))!.timezone, 'UTC');
+});
+
+test('days follow the time zone, also when the clocks change', () => {
+  assert.equal(localIso(Date.parse('2026-12-22T23:30:00Z'), TZ), '2026-12-23T00:30:00+01:00');
+  assert.equal(dayStart('2026-03-29', TZ), Date.parse('2026-03-28T23:00:00Z'));
+  assert.equal(dayStart('2026-03-30', TZ), Date.parse('2026-03-29T22:00:00Z'));
+  assert.equal(dayStart('2026-10-26', TZ), Date.parse('2026-10-25T23:00:00Z'));
+  assert.equal(localIso(0, 'Asia/Kolkata'), '1970-01-01T05:30:00+05:30');
+});
+
+test('sleep: stages join into a night and overlaps count once', () => {
+  const at = (h: number) => Date.parse('2026-12-21T22:00:00Z') + h * 3_600_000;
+  const piece = (a: number, b: number, stage: string) => ({ start_at: at(a), end_at: at(b), data: JSON.stringify({ stage }) });
+  const [night, ...rest] = nights([piece(0, 2, 'core'), piece(1, 3, 'core'), piece(3, 4, 'deep'), piece(4, 4.5, 'awake')], TZ);
+  assert.equal(rest.length, 0);
+  assert.equal(night!.day, '2026-12-22');
+  assert.equal(night!.asleep_minutes, 240);
+  assert.equal(night!.awake_minutes, 30);
+});
