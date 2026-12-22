@@ -100,6 +100,8 @@ async function connectAgent(app: string, send = true) {
   const consent = await (await visit(page)).text();
   assert.match(consent, /agent\.example/);
   assert.ok(!consent.includes('<b>Agent</b>'), 'agent names are escaped');
+  assert.match(consent, /name="send"/);
+  assert.doesNotMatch(consent, /\bchecked\b/, 'nothing is allowed in advance');
   const back = new URL((await visit('/login/decide', { r, allow: '1', ...(send && { send: '1' }) })).headers.get('location')!);
   assert.equal(back.searchParams.get('state'), 'xyz');
   const form = { grant_type: 'authorization_code', client_id: client.client_id, code: back.searchParams.get('code')!, code_verifier: VERIFIER };

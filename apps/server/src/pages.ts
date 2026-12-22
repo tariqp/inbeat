@@ -35,7 +35,7 @@ ${o.error ? `<p class="err" data-testid="sign_in_error" role="alert">${esc(o.err
 export const consentPage = (o: { request: string; agent: string; returnsTo: string; canSend: boolean }) =>
   page(`Let ${o.agent} use inbeat?`, `<h1 data-testid="consent_title">Let ${esc(o.agent)} use inbeat?</h1><p data-testid="consent_returns_to">You will return to ${esc(o.returnsTo)}</p>
 <form method="post" action="/login/decide"><input type="hidden" name="r" value="${esc(o.request)}">
-<div class="card"><div class="row"><span><b>Read your Health data</b><small>Everything you share in the app</small></span></div>
-${o.canSend ? '<label class="row"><span><b>Send workouts to your watch</b><small>Turn off for read only</small></span><input type="checkbox" data-testid="consent_send" name="send" value="1" checked></label>' : ''}</div>
+<div class="card"><div class="row"><span><b>Read your Health data</b><small>Everything you share in the app. What it reads goes to the company behind it.</small></span></div>
+${o.canSend ? '<label class="row"><span><b>Send workouts to your watch</b><small>Leave off for read only</small></span><input type="checkbox" data-testid="consent_send" name="send" value="1"></label>' : ''}</div>
 <button class="b" data-testid="consent_allow" name="allow" value="1">Allow</button><button class="b o" data-testid="consent_cancel" name="allow" value="0">Cancel</button></form>
 <p>Remove it any time in the inbeat app.</p>`);
