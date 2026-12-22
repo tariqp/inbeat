@@ -1,6 +1,6 @@
 # Run your own inbeat server
 
-Your Health data then goes from your phone to a machine you control, and to the agents you approve. It takes about one container and one domain.
+inbeat has no hosted service: the app always talks to a server you choose. Your Health data goes from your phone to that machine, and to the agents you approve. It takes one container and one domain.
 
 ## What you need
 
@@ -55,17 +55,30 @@ Caddy gets the https certificate by itself, which can take a minute the first ti
 
 `MAX_USERS=1` allows one account, and the first person to sign in gets it. Sign in soon after starting. Use a higher number for your family; `0` means no limit.
 
-### Without open ports, or with your own proxy
+### At home, without open ports
 
-At home, or if ports 80 and 443 are taken, leave out the `https` service and publish the server on the machine only:
+A [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) brings the traffic to your machine without opening anything on your router. The domain has to be on Cloudflare. There is a free plan, though Cloudflare may ask for a payment method.
+
+1. In the Cloudflare dashboard create a tunnel, and copy its token into `.env` as `TUNNEL_TOKEN=…`.
+2. Give the tunnel a public hostname, `health.example.com`, with the service `http://server:3000`.
+3. In `compose.yml` replace the `https` service with this one:
 
 ```yaml
-  server:
-    # …as above, plus:
-    ports: ["127.0.0.1:3000:3000"]
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: unless-stopped
 ```
 
-Then send `https://health.example.com` to `http://127.0.0.1:3000` with what you have, for example nginx or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/). Three things to know:
+Cloudflare can technically see the traffic on its way through.
+
+### With your own proxy
+
+Leave out the `https` service, add `ports: ["127.0.0.1:3000:3000"]` to `server`, and send the domain to `http://127.0.0.1:3000`.
+
+For a tunnel or proxy of any kind:
 
 - Pass on the whole domain, not only `/mcp`: signing in uses other paths.
 - Use exactly one proxy that sets `X-Forwarded-For`. The server uses it to limit sign-in attempts per address.
@@ -107,7 +120,7 @@ Apple lets such an app run for 7 days. After that, run `phone.sh` again.
 
 ### Sign in
 
-In the app choose your own server and enter its address. Then there are two ways:
+In the app tap **Enter your server** and type its address. Then there are two ways:
 
 - **With a code,** which needs no Apple sign-in and no email. Make one on the server, and enter it in the app:
 
@@ -115,10 +128,12 @@ In the app choose your own server and enter its address. Then there are two ways
   docker compose exec server node src/invite.ts ana
   ```
 
-  It works once, for 10 minutes. The name is only for you: the same name opens the same account again, for example on a new phone.
+  It works once, for 10 minutes. The name is only for you: the same name opens the same account again, for example on a new phone. Add `--days 30` for a code that works any number of times until then.
 - **With Apple,** if you built the app with a paid account. Leave the code empty.
 
 The two make separate accounts, so stay with one.
+
+To look around first without your own data, run `docker compose exec server node src/demo.ts`. It fills an account called `demo` with 60 days of made-up data; sign in to it with a code for `demo`.
 
 ## 4. Connect an agent
 
@@ -173,6 +188,6 @@ SQLite is enough for one server. For several instances, set `DATABASE_URL=postgr
 | --- | --- |
 | No answer at `/health` | `docker compose logs`. Does the domain point at this machine, and are ports 80 and 443 open? |
 | "Apple sign-in could not be verified" | `APPLE_APP_ID` must be the app's bundle ID, and `PUBLIC_URL` the exact address entered in the app |
-| "That code is wrong or has expired" | Codes work once, for 10 minutes. Make a new one. |
+| "That code is wrong or has expired" | Codes work once, for 10 minutes, unless made with `--days`. Make a new one. |
 | "This server does not accept new accounts" | `MAX_USERS` is reached |
 | The agent cannot connect | The address must end in `/mcp` and be reachable from the internet, without a login page in front |

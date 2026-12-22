@@ -1,10 +1,12 @@
 import { Footer, GitHub, SOURCE, Themed } from './parts';
 
-const START = `git clone ${SOURCE}.git
-cd inbeat
-cp apps/server/.env.example apps/server/.env
-# set PUBLIC_URL in apps/server/.env
-docker compose up -d`;
+const GUIDE = `${SOURCE}/blob/main/docs/self-hosting.md`;
+const START = `# with .env and compose.yml from the guide
+docker compose up -d
+
+# a code to sign in to the app
+docker compose exec server \\
+  node src/invite.ts ana`;
 
 export default function Home() {
   return (
@@ -12,7 +14,7 @@ export default function Home() {
       <header className="wrap top">
         <a href="#main" data-testid="logo"><Themed name="logo" type="svg" alt="inbeat" width={126} height={22} /></a>
         <nav aria-label="Main">
-          <a className="wide" href="#own-server" data-testid="nav_own_server">Your own server</a>
+          <a className="wide" href="#own-server" data-testid="nav_own_server">Your server</a>
           <a className="wide" href="#data" data-testid="nav_data">Your data</a>
           <a className="github" href={SOURCE} aria-label="inbeat on GitHub" data-testid="nav_source"><GitHub /></a>
         </nav>
@@ -25,7 +27,7 @@ export default function Home() {
             <p className="lead">inbeat lets Claude, ChatGPT or any MCP agent read the Health data you choose, and send workouts to your Apple Watch.</p>
             <p className="actions">
               <a className="button" href={SOURCE} data-testid="hero_source">Get the source</a>
-              <a className="button quiet" href="#own-server" data-testid="hero_own_server">Run your own server</a>
+              <a className="button quiet" href={GUIDE} data-testid="hero_own_server">Run your server</a>
             </p>
             <p className="note" data-testid="release_status">Open source, in early development. Not in the App Store yet.</p>
           </div>
@@ -60,9 +62,9 @@ export default function Home() {
 
         <section className="wrap own" id="own-server">
           <div>
-            <h2>Your server, if you want it</h2>
-            <p>The server is one small container with a SQLite file. Put it behind https, enter its address in the app, and your Health data is stored only on your phone and your machine.</p>
-            <p>Running it for many people? Point it at Postgres instead.</p>
+            <h2>Your data, on your server</h2>
+            <p>There is no inbeat cloud. You run one small container with a SQLite file, enter its address in the app, and your Health data is stored only on your phone and your machine.</p>
+            <p>You need Docker and a domain. <a href={GUIDE} data-testid="own_guide">The guide</a> covers https, home servers without open ports, backups and updates.</p>
           </div>
           <pre tabIndex={0} aria-label="Commands to start the server"><code>{START}</code></pre>
         </section>
