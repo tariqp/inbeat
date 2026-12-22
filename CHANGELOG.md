@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0](https://github.com/tariqp/inbeat/compare/v0.1.0...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* **ios:** install with a free Apple account and link to the privacy page ([faceb73](https://github.com/tariqp/inbeat/commit/faceb73c812801b40e41245bba40b9ec099046a8))
+* **ios:** link to GitHub with its logo in the header ([b3ef77b](https://github.com/tariqp/inbeat/commit/b3ef77bc4bb2c3b6bfc014faaf100473bcc837e6))
+* **server:** report the version in /health ([386cf36](https://github.com/tariqp/inbeat/commit/386cf36ab9a14a2faff06b36924c16add87844cb))
+* **site:** add the privacy page ([3a47113](https://github.com/tariqp/inbeat/commit/3a471132097a4ac39cd6d73910d0ed2bdea00847))
+* **site:** link to GitHub with its logo in the header ([c8cbf59](https://github.com/tariqp/inbeat/commit/c8cbf5930f8280721e4fe39f0586e821820b6acb))
+
+
+### Reverts
+
+* feat(ios): link to GitHub with its logo in the header ([e261113](https://github.com/tariqp/inbeat/commit/e261113f36d09ff044c265f44ef0e2abe6ac9692))
+
 ## 0.1.0 (2026-12-22)
 
 
