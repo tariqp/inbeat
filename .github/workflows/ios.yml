@@ -1,0 +1,25 @@
+name: iPhone app
+on:
+  pull_request:
+    paths: [apps/ios/**, .github/workflows/ios.yml]
+  push:
+    branches: [main]
+    paths: [apps/ios/**, .github/workflows/ios.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: apps/ios
+      - run: >
+          xcodebuild test -project Inbeat.xcodeproj -scheme Inbeat
+          -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_IDENTITY=-
+        working-directory: apps/ios
