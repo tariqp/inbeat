@@ -1,4 +1,5 @@
-const SOURCE = 'https://github.com/tariqp/inbeat';
+import { Footer, SOURCE, Themed } from './parts';
+
 const START = `git clone ${SOURCE}.git
 cd inbeat
 cp apps/server/.env.example apps/server/.env
@@ -72,7 +73,7 @@ export default function Home() {
             <div><dt>Pick each kind of data</dt><dd>Workouts, sleep, heart rate, resting heart rate, HRV, VO₂ max, weight, steps and active energy. Turn one off and it is deleted from the server.</dd></div>
             <div><dt>Approve each agent</dt><dd>Let it read only, or also send workouts. Remove it and it loses access at once.</dd></div>
             <div><dt>Know who can see it</dt><dd>Whoever runs the server can read what is stored there, and what your agent reads goes to the company behind that agent.</dd></div>
-            <div><dt>Leave whenever you like</dt><dd>Deleting your account deletes everything on the server. Apple Health keeps the original.</dd></div>
+            <div><dt>Leave whenever you like</dt><dd>Deleting your account deletes your data from the server. Apple Health keeps the original.</dd></div>
           </dl>
         </section>
 
@@ -83,18 +84,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="wrap"><p>inbeat is an independent project. Apple Health and Apple Watch are trademarks of Apple Inc. inbeat does not give medical advice.</p></footer>
+      <Footer />
     </>
-  );
-}
-
-/** A picture that follows the reader's light or dark theme. */
-function Themed({ name, type, ...img }: { name: string; type: string; alt: string; width: number; height: number }) {
-  return (
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcSet={`/img/${name}-dark.${type}`} />
-      <img src={`/img/${name}-light.${type}`} {...img} />
-    </picture>
   );
 }
 

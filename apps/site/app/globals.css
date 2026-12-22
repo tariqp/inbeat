@@ -69,6 +69,15 @@ dd { color: var(--muted); }
 
 footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var(--muted); font-size: .875rem; }
 
+footer p + p { margin-top: 10px; }
+
+.text { max-width: 720px; }
+.text h1 { font-size: clamp(2.4rem, 5vw, 3.4rem); margin-bottom: 14px; }
+.text h2 { font-size: 1.6rem; margin: 48px 0 12px; }
+.text ul { padding-left: 1.2em; color: var(--muted); display: grid; gap: 8px; margin-top: 14px; }
+.text ul + p { margin-top: 14px; }
+.text strong { color: var(--ink); font-weight: 600; }
+
 @media (max-width: 800px) {
   .hero, .feature, .own, dl { grid-template-columns: 1fr; }
   .flip > :first-child { order: 0; }
