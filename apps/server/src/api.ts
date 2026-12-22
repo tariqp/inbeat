@@ -85,7 +85,10 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
 
   api.get('/me', async (_req, res) => {
     const user = (await store.user(me(res)))!;
-    res.json({ email: user.email, provider: user.provider, allow_send: !!user.allow_send, synced_at: user.synced_at });
+    res.json({
+      email: user.email, provider: user.provider, allow_send: !!user.allow_send, synced_at: user.synced_at,
+      consented: await store.hasShared(user.id),
+    });
   });
   api.patch('/me', async (req, res) => {
     const { allow_send } = z.object({ allow_send: z.boolean() }).parse(req.body);
@@ -101,6 +104,12 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
     res.sendStatus(204);
   });
 
+  /** What the user chose to share, with the words the app showed them. */
+  api.post('/consent', async (req, res) => {
+    const body = z.object({ kinds: z.array(z.enum(KINDS)).max(KINDS.length), allow_send: z.boolean(), text: z.string().min(1).max(4000) }).parse(req.body);
+    await store.share(me(res), body.kinds, body.allow_send, body.text);
+    res.sendStatus(204);
+  });
   api.post('/sync', async (req, res) => {
     await store.sync(me(res), syncSchema.parse(req.body));
     res.sendStatus(204);
