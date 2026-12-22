@@ -71,15 +71,23 @@ struct Line: View {
 
 struct Row<Trailing: View>: View {
     var icon: String?
+    /// A picture from the asset catalog, instead of an icon.
+    var image: String?
     let title: String
     var detail: String?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         HStack(spacing: 12) {
-            if let icon {
-                Image(systemName: icon).font(.subheadline.weight(.semibold))
-                    .frame(width: 34, height: 34).background(Color.inner, in: .rect(cornerRadius: 10)).accessibilityHidden(true)
+            if icon != nil || image != nil {
+                Group {
+                    if let image {
+                        Image(image).resizable().scaledToFit().frame(width: 20, height: 20)
+                    } else if let icon {
+                        Image(systemName: icon).font(.subheadline.weight(.semibold))
+                    }
+                }
+                .frame(width: 34, height: 34).background(Color.inner, in: .rect(cornerRadius: 10)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

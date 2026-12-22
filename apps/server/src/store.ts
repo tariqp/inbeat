@@ -243,7 +243,9 @@ export class Store {
     return this.db.run('INSERT INTO oauth_clients (id, info, created_at) VALUES (?, ?, ?)', info.client_id, JSON.stringify(info), Date.now());
   }
   agents(userId: string) {
-    return this.db.all<Agent>('SELECT * FROM agents WHERE user_id = ? ORDER BY coalesce(last_used_at, created_at) DESC', userId);
+    return this.db.all<Agent & { client: string }>(
+      `SELECT agents.*, oauth_clients.info AS client FROM agents JOIN oauth_clients ON oauth_clients.id = agents.client_id
+       WHERE user_id = ? ORDER BY coalesce(last_used_at, agents.created_at) DESC`, userId);
   }
   /** Connecting the same agent again replaces the earlier approval. */
   async connectAgent(userId: string, clientId: string, name: string, scopes: string[]) {

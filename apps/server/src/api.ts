@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { cleanCode, createCode } from './auth.ts';
+import { brandOf } from './brands.ts';
 import type { Config } from './config.ts';
 import type { JWTVerifyGetKey } from 'jose';
 import { verifyIdentity } from './identity.ts';
@@ -132,8 +133,8 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
 
   api.get('/agents', async (_req, res) => {
     const agents = await store.agents(me(res));
-    res.json(agents.map(({ id, name, scopes, last_action, last_used_at }) => ({
-      id, name, last_action, last_used_at, can_send: scopes.split(' ').includes('workouts:send'),
+    res.json(agents.map(({ id, name, scopes, last_action, last_used_at, client }) => ({
+      id, name, brand: brandOf((JSON.parse(client) as { redirect_uris: string[] }).redirect_uris), last_action, last_used_at, can_send: scopes.split(' ').includes('workouts:send'),
     })));
   });
   api.delete('/agents/:id', async (req, res) => {

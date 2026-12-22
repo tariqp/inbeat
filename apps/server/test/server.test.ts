@@ -7,6 +7,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../src/app.ts';
+import { brandOf } from '../src/brands.ts';
 import { createCode } from '../src/auth.ts';
 import type { Config } from '../src/config.ts';
 import { type Db, openDb } from '../src/db.ts';
@@ -376,4 +377,12 @@ test('sleep: stages join into a night and overlaps count once', () => {
   assert.equal(night!.day, '2026-12-22');
   assert.equal(night!.asleep_minutes, 240);
   assert.equal(night!.awake_minutes, 30);
+});
+
+test('a logo goes by the address, not the name', () => {
+  assert.equal(brandOf(['https://claude.ai/api/mcp/auth_callback']), 'claude');
+  assert.equal(brandOf(['https://chatgpt.com/connector_platform_oauth_redirect']), 'chatgpt');
+  for (const uris of [[], ['https://claude.ai.evil.example/'], ['http://claude.ai/'], ['https://claude.ai/', 'https://evil.example/'], ['nonsense']]) {
+    assert.equal(brandOf(uris), null, uris.join());
+  }
 });

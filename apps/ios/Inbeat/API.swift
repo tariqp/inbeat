@@ -24,6 +24,8 @@ struct API {
     struct Agent: Decodable, Identifiable {
         let id: String
         let name: String
+        /// Which logo to show; nil for an agent the server does not know.
+        let brand: String?
         let canSend: Bool
         let lastAction: String?
         let lastUsedAt: Double?

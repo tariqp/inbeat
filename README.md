@@ -101,3 +101,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). inbeat stays small on purpose: ideas tha
 ## License
 
 [MIT](LICENSE)
+
+The Claude and ChatGPT logos in the app belong to Anthropic and OpenAI and are not covered by it. They only show which agent is connected; inbeat is not affiliated with either.
