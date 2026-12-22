@@ -42,6 +42,17 @@ CREATE TABLE IF NOT EXISTS heart_rate_hours (
 );
 CREATE INDEX IF NOT EXISTS heart_rate_by_age ON heart_rate_hours (start_at);
 
+-- Proof of consent: every choice the user made, with the words they were shown. Rows are only ever added.
+-- action is shared (detail is the whole choice, so turning something off is a new row), agent_approved or agent_removed
+CREATE TABLE IF NOT EXISTS consents (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  at BIGINT NOT NULL,
+  action TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  text TEXT
+);
+CREATE INDEX IF NOT EXISTS consents_by_user ON consents (user_id, at);
+
 -- Workouts sent by agents. status is waiting, on_watch, failed or removing
 CREATE TABLE IF NOT EXISTS planned_workouts (
   id TEXT PRIMARY KEY,

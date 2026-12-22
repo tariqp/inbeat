@@ -30,6 +30,7 @@ export default function Privacy() {
             <li><strong>Your time zone,</strong> so days and nights are counted correctly.</li>
             <li><strong>Your agents.</strong> The name of each agent you approve, what it may do, and what it last did and when.</li>
             <li><strong>Workouts agents send you,</strong> until they are removed.</li>
+            <li><strong>Your consent.</strong> What you chose to share, which agents you approved or removed, when, and the words you were shown. We keep this to be able to prove that you agreed, until you delete your account.</li>
           </ul>
           <p>The question you write for the morning report stays on your phone until you open it in your agent.</p>
 

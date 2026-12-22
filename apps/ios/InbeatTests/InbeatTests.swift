@@ -12,6 +12,18 @@ final class InbeatTests: XCTestCase {
         XCTAssertNil(Server.parse(""))
     }
 
+    func testConsentKeepsTheWordsShown() throws {
+        let words = Consent.Words(server: URL(string: "https://health.example.com")!)
+        let data = try JSONEncoder().encode(Consent(kinds: [.sleep, .workout], allowSend: false, words: words))
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(sent["kinds"] as? [String], ["workout", "sleep"])
+        XCTAssertEqual(sent["allow_send"] as? Bool, false)
+        let text = try XCTUnwrap(sent["text"] as? String)
+        for shown in [words.destination, words.agents, words.send, words.sendDetail, words.change] { XCTAssertTrue(text.contains(shown)) }
+        XCTAssertTrue(words.destination.contains("health.example.com. "))
+        XCTAssertTrue(Consent.Words(server: Server.cloud).destination.contains("run by the maker of inbeat"))
+    }
+
     func testNonceMatchesTheServer() {
         // Same as nonceFor in server/src/identity.ts.
         XCTAssertEqual(Crypto.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")

@@ -11,7 +11,7 @@ final class AppModel {
     private(set) var token: String?
     private(set) var kinds: Set<Kind>
     private(set) var setUp: Bool
-    private(set) var allowSend = true
+    private(set) var allowSend = false
     private(set) var agents: [API.Agent] = []
     private(set) var workouts: [PlannedWorkout] = []
     private(set) var lastSync: Date?
@@ -30,7 +30,8 @@ final class AppModel {
 
     private init() {
         server = defaults.string(forKey: "server").flatMap(Server.parse) ?? Server.cloud
-        kinds = defaults.stringArray(forKey: "kinds").map { Set($0.compactMap(Kind.init)) } ?? [.workout, .heartRate, .restingHeartRate, .hrv, .sleep, .steps, .activeEnergy]
+        // Nothing is shared until the user turns it on.
+        kinds = Set((defaults.stringArray(forKey: "kinds") ?? []).compactMap(Kind.init))
         setUp = defaults.bool(forKey: "setUp")
         lastSync = defaults.object(forKey: "lastSync") as? Date
         // The keychain outlives a deleted app; a fresh install starts signed out.
@@ -99,22 +100,29 @@ final class AppModel {
         agents = []
         workouts = []
         lastSync = nil
-        setUp = false
         defaults.removeObject(forKey: "lastSync")
-        defaults.set(false, forKey: "setUp")
+        // Consent was for that account on that server.
+        askAgain()
         Kind.allCases.forEach(Health.shared.reset)
     }
 
     // MARK: Sharing
 
-    func share(_ wanted: Set<Kind>, allowSend send: Bool) async throws {
+    /// Back to the sharing page, with everything off.
+    private func askAgain() {
+        setUp = false
+        kinds = []
+        allowSend = false
+        defaults.removeObject(forKey: "kinds")
+        defaults.set(false, forKey: "setUp")
+    }
+
+    func share(_ wanted: Set<Kind>, allowSend send: Bool, words: Consent.Words) async throws {
         try await Health.shared.authorize(wanted)
         if send { _ = await Watch.authorize() }
-        for kind in Kind.allCases where !wanted.contains(kind) {
-            try await api.call("DELETE", "samples/\(kind.rawValue)")
-            Health.shared.reset(kind)
-        }
-        try await api.call("PATCH", "me", ["allow_send": send])
+        // Recorded before anything is sent. The server deletes what is not wanted any more.
+        try await api.call("POST", "consent", Consent(kinds: wanted, allowSend: send, words: words))
+        for kind in Kind.allCases where !wanted.contains(kind) { Health.shared.reset(kind) }
         allowSend = send
         kinds = wanted
         setUp = true
@@ -150,6 +158,11 @@ final class AppModel {
         do {
             workouts = try await Watch.sync(with: api)
             let me: API.Me = try await api.get("me")
+            // Set up before consent was recorded: ask again, and send nothing until then.
+            if me.consented == false {
+                guard token == api.token else { return }
+                return askAgain()
+            }
             allowSend = me.allowSend
             agents = try await api.get("agents")
             for kind in Kind.allCases where kinds.contains(kind) {

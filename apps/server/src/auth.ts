@@ -7,7 +7,7 @@ import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/share
 import type { JWTVerifyGetKey } from 'jose';
 import type { Config } from './config.ts';
 import { signInUrl, verifyIdentity } from './identity.ts';
-import { consentPage, messagePage, signInPage } from './pages.ts';
+import { consentPage, consentText, messagePage, signInPage } from './pages.ts';
 import { secret, sha256, type Store } from './store.ts';
 
 export const SCOPES = ['health:read', 'workouts:send'];
@@ -143,6 +143,12 @@ export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) 
     }
     return { id: id as string, login };
   }
+  /** What the approval page asks for. */
+  const asked = ({ agent }: LoginRequest) => ({
+    agent: agent.name,
+    returnsTo: new URL(agent.redirectUri).host || agent.redirectUri,
+    canSend: agent.scopes.includes('workouts:send'),
+  });
   const save = (id: string, login: LoginRequest) => store.putPending('login', login, 15 * MINUTE, id);
   const showSignIn = (res: Response, id: string, login: LoginRequest, error?: string) =>
     res.status(error ? 400 : 200).send(
@@ -155,14 +161,7 @@ export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) 
     const { id, login } = current;
     const user = login.userId && (await store.user(login.userId));
     if (!user) return void showSignIn(res, id, login);
-    res.send(
-      consentPage({
-        request: id,
-        agent: login.agent.name,
-        returnsTo: new URL(login.agent.redirectUri).host || login.agent.redirectUri,
-        canSend: login.agent.scopes.includes('workouts:send'),
-      }),
-    );
+    res.send(consentPage({ request: id, ...asked(login) }));
   });
 
   pages.get('/start/apple', strict, async (req, res) => {
@@ -220,6 +219,8 @@ export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) 
     if (state !== undefined) back.searchParams.set('state', state);
     const scopes = agent.scopes.filter((s) => s !== 'workouts:send' || req.body.send === '1');
     if (req.body.allow === '1' && scopes.length) {
+      const question = asked(login);
+      await store.approveAgent(login.userId, { client_id: agent.clientId, name: agent.name, returns_to: question.returnsTo, scopes }, consentText(question));
       const grant: Grant = { ...agent, userId: login.userId, scopes };
       back.searchParams.set('code', await store.putPending('grant', grant, 5 * MINUTE));
     } else {

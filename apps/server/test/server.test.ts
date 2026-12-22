@@ -100,6 +100,8 @@ async function connectAgent(app: string, send = true) {
   const consent = await (await visit(page)).text();
   assert.match(consent, /agent\.example/);
   assert.ok(!consent.includes('<b>Agent</b>'), 'agent names are escaped');
+  assert.match(consent, /name="send"/);
+  assert.doesNotMatch(consent, /\bchecked\b/, 'nothing is allowed in advance');
   const back = new URL((await visit('/login/decide', { r, allow: '1', ...(send && { send: '1' }) })).headers.get('location')!);
   assert.equal(back.searchParams.get('state'), 'xyz');
   const form = { grant_type: 'authorization_code', client_id: client.client_id, code: back.searchParams.get('code')!, code_verifier: VERIFIER };
@@ -204,6 +206,41 @@ test('users never see each other, and read only means read only', async () => {
   assert.equal((await call('get_workouts')).json().workouts.length, 0);
 });
 
+test('consent is recorded with the words shown, and applied', async () => {
+  const app = await tokenOf(await appSignIn('ben'));
+  const me = async () => (await (await fetch(`${base}/api/me`, { headers: { authorization: `Bearer ${app}` } })).json()) as { consented: boolean; allow_send: boolean };
+  const { id } = (await store.findUser('apple', 'ben'))!;
+  await db.run('DELETE FROM consents WHERE user_id = ?', id);
+  assert.equal((await me()).consented, false);
+
+  const share = (kinds: string[], allow_send: boolean, text = 'What you turn on is copied') => post('/api/consent', { kinds, allow_send, text }, app);
+  assert.equal((await share(['blood'], true)).status, 400);
+  assert.equal((await share(['hrv'], true, '')).status, 400, 'no consent without the words');
+  assert.equal((await me()).consented, false);
+  assert.equal((await share(['hrv', 'heart_rate'], true)).status, 204);
+  assert.equal((await me()).consented, true);
+  const samples = [{ id: 'h', kind: 'hrv', start: 0, end: 0, value: 40 }];
+  await post('/api/sync', { timezone: TZ, samples, heart_rate: { from: 0, to: 3_600_000, hours: [{ start: 0, readings: [0, 60] }] } }, app);
+  assert.equal((await store.sharedKinds(id)).length, 2);
+  assert.equal((await share(['hrv'], false)).status, 204);
+  assert.deepEqual((await store.sharedKinds(id)).map((k) => k.kind), ['hrv'], 'what is turned off is deleted');
+  assert.equal((await me()).allow_send, false);
+
+  await connectAgent(app, false);
+  for (const agent of await store.agents(id)) await post(`/api/agents/${agent.id}`, {}, app, 'DELETE');
+  const rows = await db.all<{ at: number; action: string; detail: string; text: string | null }>('SELECT * FROM consents WHERE user_id = ? ORDER BY at', id);
+  const [first, second, approved, ...removed] = rows;
+  assert.ok(Math.abs(first!.at - Date.now()) < 60_000);
+  assert.equal(first!.text, 'What you turn on is copied');
+  assert.deepEqual([first, second].map((row) => JSON.parse(row!.detail)), [{ kinds: ['hrv', 'heart_rate'], allow_send: true }, { kinds: ['hrv'], allow_send: false }]);
+  assert.equal(approved!.action, 'agent_approved');
+  assert.deepEqual(JSON.parse(approved!.detail).scopes, ['health:read'], 'what was allowed, not what was asked for');
+  assert.match(approved!.text!, /Let <b>Agent<\/b> use inbeat\?\nYou will return to agent\.example\nRead your Health data: /);
+  assert.ok(removed.length > 0 && removed.every((row) => row.action === 'agent_removed'));
+  assert.equal((await share([], false)).status, 204);
+  assert.deepEqual(await store.sharedKinds(id), []);
+});
+
 test('sign-ins for another server, app or browser are refused', async () => {
   assert.equal((await appSignIn('eve', (c) => nonceFor({ ...config, publicUrl: 'https://other.example' }, c))).status, 401);
   const { challenge } = (await (await post('/api/auth/challenge', {})).json()) as { challenge: string };
@@ -247,6 +284,7 @@ test('wrong codes run out', async () => {
 test('deleting the account deletes everything', async () => {
   const app = await tokenOf(await appSignIn('ana'));
   assert.equal((await post('/api/me', {}, app, 'DELETE')).status, 204);
+  assert.equal((await db.all('SELECT 1 FROM consents WHERE user_id NOT IN (SELECT id FROM users)')).length, 0);
   for (const table of ['samples', 'heart_rate_hours', 'planned_workouts']) {
     const [row] = await db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`);
     assert.equal(row!.n, 0, table);

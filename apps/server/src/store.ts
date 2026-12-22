@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { Db, Statement } from './db.ts';
-import type { Kind } from './kinds.ts';
+import { type Kind, KINDS } from './kinds.ts';
 import type { Plan } from './plan.ts';
 
 const HOUR = 3_600_000;
@@ -111,6 +111,26 @@ export class Store {
     return this.db.run('DELETE FROM users WHERE id = ?', userId);
   }
 
+  // ---- Consent ----
+
+  /** Records what the user agreed to and applies it: what is not in kinds is deleted. */
+  share(userId: string, kinds: Kind[], allowSend: boolean, text: string) {
+    return this.db.batch([
+      this.consent(userId, 'shared', { kinds, allow_send: allowSend }, text),
+      ['UPDATE users SET allow_send = ? WHERE id = ?', allowSend ? 1 : 0, userId],
+      ...KINDS.filter((kind) => !kinds.includes(kind)).map((kind) => this.kindDeletion(userId, kind)),
+    ]);
+  }
+  approveAgent(userId: string, detail: { client_id: string; name: string; returns_to: string; scopes: string[] }, text: string) {
+    return this.db.run(...this.consent(userId, 'agent_approved', detail, text));
+  }
+  async hasShared(userId: string) {
+    return !!(await this.one("SELECT 1 AS found FROM consents WHERE user_id = ? AND action = 'shared' LIMIT 1", userId));
+  }
+  private consent(userId: string, action: 'shared' | 'agent_approved' | 'agent_removed', detail: unknown, text: string | null): Statement {
+    return ['INSERT INTO consents (user_id, at, action, detail, text) VALUES (?, ?, ?, ?, ?)', userId, Date.now(), action, JSON.stringify(detail), text];
+  }
+
   // ---- Health data ----
 
   sync(userId: string, { timezone, samples, deleted, heart_rate }: Sync) {
@@ -139,9 +159,12 @@ export class Store {
     return this.db.batch(work);
   }
   deleteKind(userId: string, kind: Kind) {
+    return this.db.run(...this.kindDeletion(userId, kind));
+  }
+  private kindDeletion(userId: string, kind: Kind): Statement {
     return kind === 'heart_rate'
-      ? this.db.run('DELETE FROM heart_rate_hours WHERE user_id = ?', userId)
-      : this.db.run('DELETE FROM samples WHERE user_id = ? AND kind = ?', userId, kind);
+      ? ['DELETE FROM heart_rate_hours WHERE user_id = ?', userId]
+      : ['DELETE FROM samples WHERE user_id = ? AND kind = ?', userId, kind];
   }
   async sharedKinds(userId: string) {
     type Shared = { kind: string; count: number; first: number | null; last: number };
@@ -229,8 +252,13 @@ export class Store {
     ]);
     return tokens;
   }
-  removeAgent(userId: string, id: string) {
-    return this.db.run('DELETE FROM agents WHERE id = ? AND user_id = ?', id, userId);
+  async removeAgent(userId: string, id: string) {
+    const agent = await this.one<Agent>('SELECT * FROM agents WHERE id = ? AND user_id = ?', id, userId);
+    if (!agent) return;
+    await this.db.batch([
+      this.consent(userId, 'agent_removed', { client_id: agent.client_id, name: agent.name }, null),
+      ['DELETE FROM agents WHERE id = ? AND user_id = ?', id, userId],
+    ]);
   }
   agentUsed(id: string, action: string) {
     return this.db.run('UPDATE agents SET last_action = ?, last_used_at = ? WHERE id = ?', action, Date.now(), id);

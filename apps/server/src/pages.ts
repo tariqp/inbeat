@@ -32,10 +32,32 @@ export function signInPage(o: { request: string; agent: string; apple: boolean; 
 ${o.error ? `<p class="err" data-testid="sign_in_error" role="alert">${esc(o.error)}</p>` : ''}${code}${button}`);
 }
 
-export const consentPage = (o: { request: string; agent: string; returnsTo: string; canSend: boolean }) =>
-  page(`Let ${o.agent} use inbeat?`, `<h1 data-testid="consent_title">Let ${esc(o.agent)} use inbeat?</h1><p data-testid="consent_returns_to">You will return to ${esc(o.returnsTo)}</p>
+interface Question {
+  agent: string;
+  returnsTo: string;
+  canSend: boolean;
+}
+const words = (o: Question) => ({
+  title: `Let ${o.agent} use inbeat?`,
+  returnsTo: `You will return to ${o.returnsTo}`,
+  read: ['Read your Health data', 'Everything you share in the app. What it reads goes to the company behind it.'],
+  send: o.canSend ? ['Send workouts to your watch', 'Leave off for read only'] : undefined,
+  remove: 'Remove it any time in the inbeat app.',
+});
+
+/** The words of the page below, kept as proof of what the user agreed to. */
+export function consentText(o: Question) {
+  const { title, returnsTo, read, send, remove } = words(o);
+  return [title, returnsTo, ...[read, send].flatMap((row) => (row ? [row.join(': ')] : [])), remove].join('\n');
+}
+
+export function consentPage(o: Question & { request: string }) {
+  const { title, returnsTo, read, send, remove } = words(o);
+  const row = ([name, detail]: string[]) => `<span><b>${esc(name!)}</b><small>${esc(detail!)}</small></span>`;
+  return page(title, `<h1 data-testid="consent_title">${esc(title)}</h1><p data-testid="consent_returns_to">${esc(returnsTo)}</p>
 <form method="post" action="/login/decide"><input type="hidden" name="r" value="${esc(o.request)}">
-<div class="card"><div class="row"><span><b>Read your Health data</b><small>Everything you share in the app</small></span></div>
-${o.canSend ? '<label class="row"><span><b>Send workouts to your watch</b><small>Turn off for read only</small></span><input type="checkbox" data-testid="consent_send" name="send" value="1" checked></label>' : ''}</div>
+<div class="card"><div class="row">${row(read)}</div>
+${send ? `<label class="row">${row(send)}<input type="checkbox" data-testid="consent_send" name="send" value="1"></label>` : ''}</div>
 <button class="b" data-testid="consent_allow" name="allow" value="1">Allow</button><button class="b o" data-testid="consent_cancel" name="allow" value="0">Cancel</button></form>
-<p>Remove it any time in the inbeat app.</p>`);
+<p>${esc(remove)}</p>`);
+}
