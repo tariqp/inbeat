@@ -15,7 +15,7 @@ inbeat is a small open-source bridge between Apple Health and the AI agent you a
 
 That is the whole product. inbeat has no coach, no scores and no dashboards of its own. Your agent does the thinking; inbeat gives it access.
 
-> **Status: early development.** The server and the iPhone app work together, but there is no App Store release or hosted server yet.
+> **Status: early development.** The server and the iPhone app work together, but there is no App Store release yet.
 
 ## What it is for
 
@@ -66,9 +66,9 @@ To get a report without tapping, schedule a task in an agent that supports it. `
 | `send_workout` | Send a structured workout to the watch |
 | `get_sent_workouts`, `cancel_workout` | See and take back what was sent |
 
-## Run your own server
+## Run your server
 
-You need Docker and a domain. **[The self-hosting guide](docs/self-hosting.md)** goes through all of it: https, the iPhone app, settings, backups and updates.
+inbeat has no hosted service. The app asks for the address of your server, and your data goes there and nowhere else until you approve an agent. You need Docker and a domain. **[The self-hosting guide](docs/self-hosting.md)** goes through all of it: https, the iPhone app, settings, backups and updates.
 
 The server keeps everything in one SQLite file. For many users or several instances it can use Postgres instead.
 
@@ -91,7 +91,7 @@ The server keeps everything in one SQLite file. For many users or several instan
 - You choose each kind of data in the app. Turning one off deletes it from the server.
 - Each agent is approved separately, can be read only, and loses access the moment you remove it.
 - Deleting your account deletes everything on the server. Apple Health keeps the original.
-- Data is not encrypted inside the database, so whoever runs the server can read it. If that matters to you, run your own.
+- Data is not encrypted inside the database, so whoever runs the server can read it.
 - What an agent reads goes to the company behind that agent.
 
 ## Contributing

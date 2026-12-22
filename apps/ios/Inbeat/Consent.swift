@@ -23,9 +23,8 @@ struct Consent: Encodable {
         let sendDetail = "Agents can add workouts to your watch"
         let change = "You can change this at any time. Turning something off also deletes it from the server."
 
-        init(server: URL) {
-            let runBy = server == Server.cloud ? ", run by the maker of inbeat" : ""
-            destination = "What you turn on is copied from Apple Health to \(server.host() ?? "your server")\(runBy). Whoever runs the server can read it."
+        init(server: String) {
+            destination = "What you turn on is copied from Apple Health to \(server). Whoever runs the server can read it."
         }
 
         var all: String { [destination, agents, "\(Kind.workout.title): \(workouts)", "\(send): \(sendDetail)", change].joined(separator: "\n") }

@@ -8,9 +8,10 @@ struct APIError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// Talks to one inbeat server: ours or the user's own.
+/// Talks to the inbeat server the user chose.
 struct API {
-    let server: URL
+    /// Nil until the user has entered one.
+    let server: URL?
     var token: String?
 
     struct Info: Decodable { let name: String }
@@ -49,6 +50,7 @@ struct API {
     }
 
     private func send(_ method: String, _ path: String, _ body: Data?) async throws -> Data {
+        guard let server else { throw APIError(status: 0, message: "Enter the address of your server first.") }
         var request = URLRequest(url: server.appending(path: "api/" + path), timeoutInterval: 30)
         request.httpMethod = method
         request.httpBody = body
@@ -65,10 +67,10 @@ struct API {
 }
 
 enum Server {
-    /// The hosted server. Change this in a fork.
-    static let cloud = URL(string: "https://api.inbeat.app")!
-    /// About the hosted server; whoever runs another one answers for it.
+    /// The default in versions before 0.4, which did not save it.
+    static let former = URL(string: "https://api.inbeat.app")!
     static let privacy = URL(string: "https://inbeat.app/privacy")!
+    static let guide = URL(string: "https://github.com/tariqp/inbeat/blob/main/docs/self-hosting.md")!
 
     /// "health.example.com/" → "https://health.example.com". The sign-in is tied to this exact address.
     static func parse(_ text: String) -> URL? {

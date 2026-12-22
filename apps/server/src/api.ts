@@ -77,7 +77,9 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
   /** For people who run their own server and do not want to use Apple. Only invite.ts makes these codes. */
   api.post('/auth/code', strict, async (req, res) => {
     const { code } = z.object({ code: z.string().max(20) }).parse(req.body);
-    const invited = await store.takePending<{ name: string }>('sign-in', cleanCode(code));
+    const key = cleanCode(code);
+    const known = await store.peekPending<{ name: string; reusable?: boolean }>('sign-in', key);
+    const invited = known?.reusable ? known : await store.takePending<{ name: string }>('sign-in', key);
     if (!invited) return void fail(res, 401, 'That code is wrong or has expired.');
     const user = await store.signIn({ provider: 'code', subject: invited.name }, config.maxUsers);
     if (!user) return void fail(res, 403, 'This server does not accept new accounts.');

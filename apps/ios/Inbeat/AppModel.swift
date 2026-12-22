@@ -7,7 +7,8 @@ import SwiftUI
 final class AppModel {
     static let shared = AppModel()
 
-    private(set) var server: URL
+    /// There is no default: inbeat has no server of its own.
+    private(set) var server: URL?
     private(set) var token: String?
     private(set) var kinds: Set<Kind>
     private(set) var setUp: Bool
@@ -23,13 +24,13 @@ final class AppModel {
 
     var api: API { API(server: server, token: token) }
     var signedIn: Bool { token != nil }
-    var usesOwnServer: Bool { server != Server.cloud }
+    var serverName: String { server?.host() ?? "your server" }
     var upcoming: [PlannedWorkout] {
         workouts.filter { $0.status != "removing" && $0.plan.date >= Health.dayName(.now) }
     }
 
     private init() {
-        server = defaults.string(forKey: "server").flatMap(Server.parse) ?? Server.cloud
+        server = defaults.string(forKey: "server").flatMap(Server.parse)
         // Nothing is shared until the user turns it on.
         kinds = Set((defaults.stringArray(forKey: "kinds") ?? []).compactMap(Kind.init))
         setUp = defaults.bool(forKey: "setUp")
@@ -37,6 +38,10 @@ final class AppModel {
         // The keychain outlives a deleted app; a fresh install starts signed out.
         if defaults.bool(forKey: "installed") { token = Keychain.token } else { Keychain.token = nil }
         defaults.set(true, forKey: "installed")
+        if server == nil, token != nil {
+            server = Server.former
+            defaults.set(Server.former.absoluteString, forKey: "server")
+        }
         #if DEBUG
         // Signs in to a local server; see CONTRIBUTING.md. It is remembered, so the app also works when opened by hand.
         let environment = ProcessInfo.processInfo.environment
@@ -65,7 +70,7 @@ final class AppModel {
     /// The nonce holds the server's address, so that server cannot use this sign-in anywhere else.
     func appleNonce() async throws -> (challenge: String, nonce: String) {
         let answer: API.Challenge = try await api.post("auth/challenge")
-        return (answer.challenge, Crypto.sha256Hex("\(server.absoluteString)|\(answer.challenge)"))
+        return (answer.challenge, Crypto.sha256Hex("\(server?.absoluteString ?? "")|\(answer.challenge)"))
     }
 
     func signIn(apple credential: ASAuthorizationAppleIDCredential, challenge: String) async throws {

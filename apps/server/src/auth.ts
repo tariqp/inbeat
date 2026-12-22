@@ -236,9 +236,9 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
  * A one-time code. pair: shown in the app, typed into the approval page.
  * sign-in: made on the server with invite.ts, typed into the app.
  */
-export async function createCode(store: Store, kind: 'pair' | 'sign-in', data: object) {
+export async function createCode(store: Store, kind: 'pair' | 'sign-in', data: object, ttl = 10 * MINUTE) {
   const code = Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-  await store.putPending(kind, data, 10 * MINUTE, code);
+  await store.putPending(kind, data, ttl, code);
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 

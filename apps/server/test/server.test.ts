@@ -11,7 +11,9 @@ import { brandOf } from '../src/brands.ts';
 import { createCode } from '../src/auth.ts';
 import type { Config } from '../src/config.ts';
 import { type Db, openDb } from '../src/db.ts';
+import { fillDemo } from '../src/demo.ts';
 import { nonceFor } from '../src/identity.ts';
+import { KINDS } from '../src/kinds.ts';
 import { nights } from '../src/reports.ts';
 import { SCHEMA } from '../src/schema.ts';
 import { Store } from '../src/store.ts';
@@ -317,6 +319,9 @@ test('a code from the server signs in without Apple', async () => {
   const id = await idOf(first);
   assert.equal(await idOf(await signIn(await createCode(store, 'sign-in', { name: 'dora' }))), id, 'the same name is the same account');
 
+  const lasting = await createCode(store, 'sign-in', { name: 'dora', reusable: true }, 86_400_000);
+  for (let i = 0; i < 2; i++) assert.equal(await idOf(await signIn(lasting)), id, 'a code made with --days works again');
+
   const pair = await createCode(store, 'pair', { userId: id });
   assert.equal((await signIn(pair)).status, 401, 'a code for an agent does not sign in');
   await store.deleteUser(id);
@@ -385,4 +390,21 @@ test('a logo goes by the address, not the name', () => {
   for (const uris of [[], ['https://claude.ai.evil.example/'], ['http://claude.ai/'], ['https://claude.ai/', 'https://evil.example/'], ['nonsense']]) {
     assert.equal(brandOf(uris), null, uris.join());
   }
+});
+
+test('the demo account has data for every kind, and filling it again adds nothing', async () => {
+  const now = dayStart(today, 'Europe/Berlin') + 22 * 3_600_000;
+  const { id } = await fillDemo(store, now);
+  const shared = await store.sharedKinds(id);
+  assert.deepEqual(shared.map((s) => s.kind).sort(), [...KINDS].sort());
+  await fillDemo(store, now);
+  assert.deepEqual(await store.sharedKinds(id), shared);
+
+  await store.addClient({ client_id: 'demo', redirect_uris: [] });
+  const { call } = await mcp((await store.connectAgent(id, 'demo', 'Demo', ['health:read'])).access);
+  const { workouts } = (await call('get_workouts')).json();
+  assert.ok(workouts.length > 5);
+  const { course } = (await call('get_workout', { id: workouts[0].id })).json();
+  assert.ok(course.heart_rate_bpm.length > 50 && course.pace_seconds_per_km.length > 50);
+  await store.deleteUser(id);
 });

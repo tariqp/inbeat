@@ -3,55 +3,47 @@ import SwiftUI
 struct ServerView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var own = false
     @State private var address = ""
     @State private var code = ""
     @State private var busy = false
     @State private var error: String?
     @State private var confirm = false
 
-    /// Only for the user's own server: nobody can make codes for inbeat cloud.
-    private var usesCode: Bool { own && !model.signedIn && !code.isEmpty }
-    private var wanted: URL? { own ? Server.parse(address) : Server.cloud }
+    private var usesCode: Bool { !model.signedIn }
 
     var body: some View {
-        Page(title: "Server") {
-            Card {
-                choice("inbeat cloud", "Hosted for you", selected: !own, id: "server_cloud") { own = false }
-                Line()
-                choice("Your own server", "Your data stays with you", selected: own, id: "server_own") { own = true }
+        Page(title: "Your server") {
+            Text("inbeat has no server of its own. Yours keeps the Health data you share, so your agents can read it when your phone is asleep.")
+                .font(.subheadline).foregroundStyle(Color.muted).padding(.horizontal, 4)
+            Card(title: "Address") {
+                TextField("health.example.com", text: $address)
+                    .font(.body.monospaced()).keyboardType(.URL).textContentType(.URL)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .frame(minHeight: 56)
+                    .accessibilityLabel("Server address").accessibilityIdentifier("server_address")
             }
-            if own {
-                Card(title: "Server address") {
-                    TextField("health.example.com", text: $address)
-                        .font(.body.monospaced()).keyboardType(.URL).textContentType(.URL)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .frame(minHeight: 56)
-                        .accessibilityLabel("Server address").accessibilityIdentifier("server_address")
-                }
-            }
-            if own && !model.signedIn {
+            if !model.signedIn {
                 Card(title: "Sign-in code") {
-                    TextField("Optional", text: $code)
+                    TextField("ABCD-2345", text: $code)
                         .font(.body.monospaced()).textContentType(.oneTimeCode)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .frame(minHeight: 56)
                         .accessibilityLabel("Sign-in code").accessibilityIdentifier("server_code")
                 }
-                Text("Make one on your server to sign in without Apple. Leave it empty to use Apple.")
+                Text("Whoever runs the server makes it. The guide shows how.")
                     .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 4)
             }
             ErrorText(text: error, id: "server_error")
             Button(busy ? "Checking…" : usesCode ? "Sign in" : "Save") {
-                if model.signedIn && wanted != model.server { confirm = true } else { save() }
+                if model.signedIn && Server.parse(address) != model.server { confirm = true } else { save() }
             }
-            .buttonStyle(MainButton()).disabled(busy || (own && address.isEmpty))
+            .buttonStyle(MainButton()).disabled(busy || address.isEmpty || (usesCode && code.isEmpty))
             .accessibilityIdentifier("server_save")
+            Link("How to run a server", destination: Server.guide)
+                .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("open_guide")
         }
-        .onAppear {
-            own = model.usesOwnServer
-            if own { address = model.server.absoluteString }
-        }
+        .onAppear { if address.isEmpty { address = model.server?.absoluteString ?? "" } }
         .confirmationDialog("Change server?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Change and sign out", role: .destructive) { save() }.accessibilityIdentifier("server_change_confirm")
         } message: {
@@ -59,22 +51,12 @@ struct ServerView: View {
         }
     }
 
-    private func choice(_ title: String, _ detail: String, selected: Bool, id: String, pick: @escaping () -> Void) -> some View {
-        Button(action: pick) {
-            Row(title: title, detail: detail) {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(selected ? Color.ink : Color.muted)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(id)
-    }
-
     private func save() {
-        guard let url = wanted else {
+        guard let url = Server.parse(address) else {
             error = "Enter an https address, such as https://health.example.com. Plain http only works on your own network."
             return
         }
+        let signsIn = usesCode // Changing the server signs out, so this is decided first.
         busy = true
         error = nil
         Task {
@@ -84,7 +66,7 @@ struct ServerView: View {
                 return
             }
             do {
-                if usesCode { try await model.signIn(code: code) }
+                if signsIn { try await model.signIn(code: code) }
                 dismiss()
             } catch { self.error = error.localizedDescription }
         }
