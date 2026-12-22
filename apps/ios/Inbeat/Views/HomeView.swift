@@ -22,7 +22,7 @@ struct HomeView: View {
             Card(title: "Agents") {
                 ForEach(model.agents) { agent in
                     NavigationLink { AgentView(agent: agent) } label: {
-                        Row(icon: "sparkles", title: agent.name, detail: agent.activity) { Chevron() }
+                        Row(icon: agent.logo == nil ? "sparkles" : nil, image: agent.logo, title: agent.name, detail: agent.activity) { Chevron() }
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("agent_row")
                     Line()
@@ -54,6 +54,7 @@ struct HomeView: View {
 }
 
 extension API.Agent {
+    var logo: String? { brand.flatMap(AgentApp.init)?.logo }
     var activity: String {
         guard let lastAction, let lastUsedAt else { return canSend ? "Can read and send workouts" : "Can read" }
         return "\(lastAction) · \(Date(timeIntervalSince1970: lastUsedAt / 1000).formatted(.relative(presentation: .named)))"

@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { cleanCode, createCode } from './auth.ts';
+import { brandOf } from './brands.ts';
 import type { Config } from './config.ts';
 import type { JWTVerifyGetKey } from 'jose';
 import { verifyIdentity } from './identity.ts';
@@ -17,7 +18,7 @@ const sampleSchema = z.object({
   start: z.number().int().nonnegative(),
   end: z.number().int().nonnegative(),
   value: z.number().optional(),
-  data: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean(), z.null()])).optional(),
+  data: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean(), z.null(), z.array(z.number().nullable()).max(1000)])).optional(),
 });
 const hour = z.number().int().nonnegative().refine((ms) => ms % HOUR === 0, 'Must be a whole hour');
 const heartRateSchema = z
@@ -132,8 +133,8 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
 
   api.get('/agents', async (_req, res) => {
     const agents = await store.agents(me(res));
-    res.json(agents.map(({ id, name, scopes, last_action, last_used_at }) => ({
-      id, name, last_action, last_used_at, can_send: scopes.split(' ').includes('workouts:send'),
+    res.json(agents.map(({ id, name, scopes, last_action, last_used_at, client }) => ({
+      id, name, brand: brandOf((JSON.parse(client) as { redirect_uris: string[] }).redirect_uris), last_action, last_used_at, can_send: scopes.split(' ').includes('workouts:send'),
     })));
   });
   api.delete('/agents/:id', async (req, res) => {

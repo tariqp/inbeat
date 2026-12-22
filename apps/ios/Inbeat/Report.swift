@@ -7,6 +7,9 @@ enum AgentApp: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String { self == .claude ? "Claude" : "ChatGPT" }
 
+    /// In the asset catalog. The logos belong to Anthropic and OpenAI.
+    var logo: String { "agent-\(rawValue)" }
+
     func link(asking question: String) -> URL {
         var parts = URLComponents(string: self == .claude ? "https://claude.ai/new" : "https://chatgpt.com/")!
         parts.queryItems = [URLQueryItem(name: "q", value: question)]

@@ -70,7 +70,7 @@ export default function Home() {
         <section className="wrap" id="data">
           <h2>You decide what is shared</h2>
           <dl>
-            <div><dt>Pick each kind of data</dt><dd>Workouts, sleep, heart rate, resting heart rate, HRV, VO₂ max, weight, steps and active energy. Turn one off and it is deleted from the server.</dd></div>
+            <div><dt>Pick each kind of data</dt><dd>Workouts, sleep, heart rate, HRV, wrist temperature, blood oxygen, steps, weight and more. Turn one off and it is deleted from the server.</dd></div>
             <div><dt>Approve each agent</dt><dd>Let it read only, or also send workouts. Remove it and it loses access at once.</dd></div>
             <div><dt>Know who can see it</dt><dd>Whoever runs the server can read what is stored there, and what your agent reads goes to the company behind that agent.</dd></div>
             <div><dt>Leave whenever you like</dt><dd>Deleting your account deletes your data from the server. Apple Health keeps the original.</dd></div>

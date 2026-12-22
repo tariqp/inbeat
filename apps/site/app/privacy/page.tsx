@@ -26,7 +26,7 @@ export default function Privacy() {
           <h2>What is stored</h2>
           <ul>
             <li><strong>Your account.</strong> The identifier Apple gives us for you, and your email address. If you choose Hide My Email, we only get a relay address from Apple.</li>
-            <li><strong>The Health data you switch on.</strong> Workouts, heart rate, resting heart rate, heart rate variability, sleep, steps, active energy, VO₂ max and weight. A workout includes its sport, times, distance, energy, heart rate and the name of the app or device that recorded it. Routes and locations are not read.</li>
+            <li><strong>The Health data you switch on.</strong> Workouts, sleep, heart rate, resting heart rate, heart rate variability, heart rate recovery, respiratory rate, wrist temperature, blood oxygen, VO₂ max, steps, distance, flights climbed, active energy, exercise time, time in daylight, weight and body fat. A workout includes its sport, times, distance, energy, heart rate, how hard it felt, the name of the app or device that recorded it and, for runs, pace, power and cadence. Routes and locations are not read.</li>
             <li><strong>Your time zone,</strong> so days and nights are counted correctly.</li>
             <li><strong>Your agents.</strong> The name of each agent you approve, what it may do, and what it last did and when.</li>
             <li><strong>Workouts agents send you,</strong> until they are removed.</li>

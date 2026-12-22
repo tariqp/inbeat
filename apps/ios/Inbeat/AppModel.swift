@@ -131,6 +131,9 @@ final class AppModel {
         // Recorded before anything is sent. The server deletes what is not wanted any more.
         try await api.call("POST", "consent", Consent(kinds: wanted, allowSend: send, words: words))
         for kind in Kind.allCases where !wanted.contains(kind) { Health.shared.reset(kind) }
+        // Sent once more, now with the details the user has just agreed to.
+        if wanted.contains(.workout), !defaults.bool(forKey: Health.courseKey) { Health.shared.reset(.workout) }
+        defaults.set(wanted.contains(.workout), forKey: Health.courseKey)
         allowSend = send
         kinds = wanted
         setUp = true

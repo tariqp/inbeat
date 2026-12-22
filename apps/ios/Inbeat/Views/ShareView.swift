@@ -19,12 +19,20 @@ struct ShareView: View {
             .font(.subheadline).foregroundStyle(Color.muted).padding(.horizontal, 4)
             .accessibilityElement(children: .combine).accessibilityIdentifier("share_explanation")
             Card {
-                ForEach(Kind.allCases) { kind in
-                    if kind != Kind.allCases.first { Line() }
-                    Toggle(isOn: Binding { kinds.contains(kind) } set: { if $0 { kinds.insert(kind) } else { kinds.remove(kind) } }) {
-                        Row(icon: kind.icon, title: kind.title) { EmptyView() }
+                Toggle(isOn: Binding { kinds.count == Kind.allCases.count } set: { kinds = $0 ? Set(Kind.allCases) : [] }) {
+                    Row(icon: "checkmark", title: "All Health data", detail: "Everything listed below") { EmptyView() }
+                }
+                .accessibilityIdentifier("share_all")
+            }
+            ForEach(Kind.groups, id: \.title) { group in
+                Card(title: group.title) {
+                    ForEach(group.kinds) { kind in
+                        if kind != group.kinds.first { Line() }
+                        Toggle(isOn: Binding { kinds.contains(kind) } set: { if $0 { kinds.insert(kind) } else { kinds.remove(kind) } }) {
+                            Row(icon: kind.icon, title: kind.title, detail: kind == .workout ? words.workouts : nil) { EmptyView() }
+                        }
+                        .accessibilityIdentifier("share_\(kind.rawValue)")
                     }
-                    .accessibilityIdentifier("share_\(kind.rawValue)")
                 }
             }
             Card {
