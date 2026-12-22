@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out health data, tokens, codes and email addresses, also in logs and screenshots.
+        Found a security problem? [Report it privately](https://github.com/tariqp/inbeat/security/advisories/new) instead.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where does it go wrong?
+      multiple: true
+      options:
+        - iPhone app
+        - Workout on the Apple Watch
+        - Server
+        - Connecting or using an agent
+        - Website or documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Fill in what applies. The app shows its version under Account, a server at `/health`.
+      value: |
+        - inbeat app and server version:
+        - iPhone and iOS:
+        - Apple Watch and watchOS:
+        - Agent (Claude, ChatGPT, …):
+        - Server database (SQLite or Postgres):
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For server problems, the output of `docker compose logs`. Check it for personal data first.
+      render: text
