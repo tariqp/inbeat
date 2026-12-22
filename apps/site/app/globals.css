@@ -29,9 +29,12 @@ section p { max-width: 34em; color: var(--muted); text-wrap: pretty; }
 section p + p { margin-top: 14px; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; }
-nav { display: flex; gap: 28px; }
+nav { display: flex; align-items: center; gap: 28px; }
 nav a { text-decoration: none; padding-block: 10px; }
 nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+.github { display: grid; place-items: center; min-width: 44px; margin-right: -10px; }
+.github:hover { opacity: .7; }
 
 .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center; padding-top: clamp(32px, 5vw, 64px); }
 .hero .lead { font-size: 1.2rem; margin-top: 24px; }

@@ -1,4 +1,4 @@
-import { Footer, SOURCE, Themed } from './parts';
+import { Footer, GitHub, SOURCE, Themed } from './parts';
 
 const START = `git clone ${SOURCE}.git
 cd inbeat
@@ -14,7 +14,7 @@ export default function Home() {
         <nav aria-label="Main">
           <a className="wide" href="#own-server" data-testid="nav_own_server">Your own server</a>
           <a className="wide" href="#data" data-testid="nav_data">Your data</a>
-          <a href={SOURCE} data-testid="nav_source">Source</a>
+          <a className="github" href={SOURCE} aria-label="inbeat on GitHub" data-testid="nav_source"><GitHub /></a>
         </nav>
       </header>
 
