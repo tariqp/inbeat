@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0](https://github.com/tariqp/inbeat/compare/v0.3.0...v0.4.0) (2026-12-22)
+
+
+### Features
+
+* always use a server the user chooses ([0a45348](https://github.com/tariqp/inbeat/commit/0a45348043eb3dd675b01c8265d2f64e94ff11de))
+* **ios:** always use a server the user chooses ([6dab894](https://github.com/tariqp/inbeat/commit/6dab89429e47d4a1466088978d7a31eb32986a93))
+* **ios:** share more Health data, one by one or all at once ([274c8ee](https://github.com/tariqp/inbeat/commit/274c8eeeef65881bf796ba511359983ad4364b19))
+* **ios:** sign in with a code only, for now ([4f8a01e](https://github.com/tariqp/inbeat/commit/4f8a01ed3fecd4115707c1508857eb3a5ecfaf37))
+* **server:** sign-in codes that last, and a demo account with made-up data ([b23c93b](https://github.com/tariqp/inbeat/commit/b23c93bdd4984d6c90acc5f6420f45874940331a))
+* **server:** take more Health data, and show one workout from start to end ([8a8c46a](https://github.com/tariqp/inbeat/commit/8a8c46a5fa56a9ef4925c6e2498d96663ffec26b))
+* share more Health data, and how each workout went ([002ad9a](https://github.com/tariqp/inbeat/commit/002ad9afa5db2759d4097b9921e428f8149aff3c))
+* show the logo of connected agents ([922456b](https://github.com/tariqp/inbeat/commit/922456b084324c443a23c0725da03d89ee2f8604))
+
+
+### Bug Fixes
+
+* **ios:** do not crash when reading the effort of a workout ([e6a98cf](https://github.com/tariqp/inbeat/commit/e6a98cf108032485a77a42ac1d518567f8c17e71))
+
 ## [0.3.0](https://github.com/tariqp/inbeat/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
