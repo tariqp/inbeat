@@ -17,7 +17,7 @@ const sampleSchema = z.object({
   start: z.number().int().nonnegative(),
   end: z.number().int().nonnegative(),
   value: z.number().optional(),
-  data: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean(), z.null()])).optional(),
+  data: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean(), z.null(), z.array(z.number().nullable()).max(1000)])).optional(),
 });
 const hour = z.number().int().nonnegative().refine((ms) => ms % HOUR === 0, 'Must be a whole hour');
 const heartRateSchema = z

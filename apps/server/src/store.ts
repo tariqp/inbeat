@@ -53,6 +53,7 @@ export interface Sync {
   heart_rate?: HeartRate;
 }
 export interface Row {
+  id: string;
   start_at: number;
   end_at: number;
   value: number | null;
@@ -179,9 +180,12 @@ export class Store {
   /** Everything of one kind that starts in [start, end), oldest first. */
   samples(userId: string, kind: Kind, start: number, end: number) {
     return this.db.all<Row>(
-      'SELECT start_at, end_at, value, data FROM samples WHERE user_id = ? AND kind = ? AND start_at >= ? AND start_at < ? ORDER BY start_at',
+      'SELECT id, start_at, end_at, value, data FROM samples WHERE user_id = ? AND kind = ? AND start_at >= ? AND start_at < ? ORDER BY start_at',
       userId, kind, start, end,
     );
+  }
+  workout(userId: string, id: string) {
+    return this.one<Row>("SELECT id, start_at, end_at, value, data FROM samples WHERE user_id = ? AND id = ? AND kind = 'workout'", userId, id);
   }
   heartRateHours(userId: string, start: number, end: number) {
     return this.db.all<HourRow>(

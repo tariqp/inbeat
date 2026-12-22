@@ -156,7 +156,7 @@ test('from sign-in to a workout on the watch', async () => {
 
   const agent = await connectAgent(app);
   const { client, call } = await mcp(agent.access_token);
-  assert.equal((await client.listTools()).tools.length, 7);
+  assert.equal((await client.listTools()).tools.length, 8);
   assert.equal((await call('get_overview')).json().today, today);
   const days = (await call('get_metric', { metric: 'heart_rate', from: addDays(today, -1), to: today })).json().values;
   assert.deepEqual(days, [
@@ -195,6 +195,32 @@ test('from sign-in to a workout on the watch', async () => {
   const agents = (await (await fetch(`${base}/api/agents`, { headers: { authorization: `Bearer ${app}` } })).json()) as { id: string }[];
   await post(`/api/agents/${agents[0]!.id}`, {}, app, 'DELETE');
   await assert.rejects(call('get_overview'), 'removing an agent cuts it off at once');
+});
+
+test('one workout from start to end', async () => {
+  const app = await store.createAppSession((await store.findUser('apple', 'ana'))!.id);
+  const start = dayStart(today, TZ);
+  const run = { sport: 'running', effort: 7, kilometer_seconds: [300, 290], step_seconds: 15, pace_seconds_per_km: [300, null, 245], power_watts: [250, null, 310] };
+  const samples = [
+    { id: 'run', kind: 'workout', start, end: start + 45_000, data: run },
+    { id: 't', kind: 'wrist_temperature', start, end: start, value: 35.678 },
+    { id: 'd', kind: 'distance', start, end: start, value: 8123.4 },
+  ];
+  const heart_rate = { from: start, to: start + 3_600_000, hours: [{ start, readings: [0, 120, 10, 130, 31, 160, 50, 99] }] };
+  assert.equal((await post('/api/sync', { timezone: TZ, samples, heart_rate }, app)).status, 204);
+  const { call } = await mcp((await connectAgent(app)).access_token);
+
+  const listed = (await call('get_workouts')).json().workouts.find((w: { id: string }) => w.id === 'run');
+  assert.equal(listed.effort, 7);
+  assert.deepEqual(listed.kilometer_seconds, [300, 290]);
+  assert.ok(!('pace_seconds_per_km' in listed), 'the long lists only come with one workout');
+  assert.deepEqual((await call('get_workout', { id: 'run' })).json().course, {
+    step_seconds: 15, pace_seconds_per_km: [300, null, 245], power_watts: [250, null, 310], heart_rate_bpm: [125, null, 160],
+  });
+  assert.ok((await call('get_workout', { id: 't' })).error, 'only workouts');
+  assert.equal((await call('get_metric', { metric: 'wrist_temperature', from: today })).json().values[0].average, 35.68);
+  assert.deepEqual((await call('get_metric', { metric: 'distance', from: today })).json().values, [{ day: today, total: 8123 }]);
+  assert.equal(await store.workout((await store.signIn({ provider: 'apple', subject: 'ben' }, 0))!.id, 'run'), undefined, 'someone else\'s workout');
 });
 
 test('users never see each other, and read only means read only', async () => {

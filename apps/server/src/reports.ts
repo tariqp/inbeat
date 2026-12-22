@@ -1,7 +1,7 @@
 import type { HourRow, Row } from './store.ts';
 import { localDay, localIso } from './time.ts';
 
-export const round = (n: number) => Math.round(n * 10) / 10;
+export const round = (n: number, digits = 1) => Math.round(n * 10 ** digits) / 10 ** digits;
 
 /** Several readings as one: how many, their sum, lowest and highest. */
 export type Bucket = HourRow;
@@ -15,7 +15,7 @@ const KEYS: Record<Resolution, (iso: string) => string> = {
 };
 
 /** Averages per local day, hour or minute. */
-export function summarize(buckets: Bucket[], resolution: Resolution, tz: string) {
+export function summarize(buckets: Bucket[], resolution: Resolution, tz: string, digits = 1) {
   const groups = new Map<string, Bucket>();
   for (const b of buckets) {
     const key = KEYS[resolution](localIso(b.start_at, tz));
@@ -29,8 +29,36 @@ export function summarize(buckets: Bucket[], resolution: Resolution, tz: string)
     }
   }
   return [...groups].map(([key, g]) => ({
-    [resolution]: key, average: round(g.total / g.n), min: round(g.low), max: round(g.high), readings: g.n,
+    [resolution]: key, average: round(g.total / g.n, digits), min: round(g.low, digits), max: round(g.high, digits), readings: g.n,
   }));
+}
+
+/** What only get_workout returns, because it is long: one value for every step_seconds of a workout. */
+const COURSE = ['pace_seconds_per_km', 'power_watts', 'cadence_steps_per_minute'];
+interface Workout { sport: string; step_seconds?: number; [key: string]: unknown }
+
+export function workoutSummary(row: Row, tz: string): Workout {
+  const all = JSON.parse(row.data!) as Workout;
+  const { step_seconds, ...data } = Object.fromEntries(Object.entries(all).filter(([key]) => !COURSE.includes(key))) as Workout;
+  return { id: row.id, start: localIso(row.start_at, tz), end: localIso(row.end_at, tz), ...data };
+}
+
+/** The course of one workout, with heart rate in the same steps. */
+export function workoutCourse(row: Row, heart: { at: number; value: number }[]) {
+  const data = JSON.parse(row.data!) as Workout;
+  // As the phone does it: 15 seconds, or longer steps for a long workout.
+  const step = data.step_seconds ?? Math.max(1, Math.ceil((row.end_at - row.start_at) / 1000 / 600 / 15)) * 15;
+  const course: Record<string, unknown> = Object.fromEntries(COURSE.filter((key) => key in data).map((key) => [key, data[key]]));
+  if (heart.length) {
+    const sums: { n: number; total: number }[] = [];
+    for (const { at, value } of heart) {
+      const sum = (sums[Math.floor((at - row.start_at) / 1000 / step)] ??= { n: 0, total: 0 });
+      sum.n++;
+      sum.total += value;
+    }
+    course.heart_rate_bpm = Array.from(sums, (sum) => (sum ? Math.round(sum.total / sum.n) : null));
+  }
+  return { step_seconds: step, ...course };
 }
 
 /** Joins stages less than three hours apart into nights. */

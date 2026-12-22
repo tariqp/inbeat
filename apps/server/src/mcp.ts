@@ -4,7 +4,7 @@ import { z } from 'zod';
 import project from '../../../package.json' with { type: 'json' };
 import { METRIC_NAMES, METRICS } from './kinds.ts';
 import { planSchema } from './plan.ts';
-import { bucket, nights, round, summarize } from './reports.ts';
+import { bucket, nights, round, summarize, workoutCourse, workoutSummary } from './reports.ts';
 import type { Agent, Store } from './store.ts';
 import { addDays, dayStart, localDay, localIso, wholeHours } from './time.ts';
 
@@ -75,18 +75,33 @@ export async function createMcp(store: Store, auth: AuthInfo) {
     server.registerTool('get_workouts', {
       title: 'Workouts',
       description:
-        'Completed workouts, newest first: sport, start, duration, distance, energy and heart rate. ' +
-        'For heart rate during one, call get_metric with its start and end and resolution "minute".',
+        'Completed workouts, newest first: sport, start, duration, distance, energy, heart rate, how hard it felt to the user ' +
+        '(effort, 1 to 10; estimated_effort is the watch\'s guess) and, for runs, the seconds each full kilometer took. ' +
+        'For how one went from start to end, such as its intervals, call get_workout with its id.',
       inputSchema: { ...range, sport: z.string().max(40).optional().describe('e.g. running, cycling') },
       annotations: READ,
     }, async (input) => {
       await used('Read your workouts');
       const s = span(input);
       const workouts = (await store.samples(userId, 'workout', s.start, s.end))
-        .map((r) => ({ start: localIso(r.start_at, tz), end: localIso(r.end_at, tz), ...(JSON.parse(r.data!) as { sport: string }) }))
+        .map((r) => workoutSummary(r, tz))
         .filter((w) => !input.sport || w.sport === input.sport)
         .reverse();
       return reply({ from: s.from, to: s.to, ...limited('workouts', workouts) });
+    });
+
+    server.registerTool('get_workout', {
+      title: 'One workout, from start to end',
+      description:
+        'One workout in short steps: heart rate and, for runs, pace, power and cadence. Each list has one value per step_seconds from the start; ' +
+        'null means standing still or nothing measured. Use it to see how intervals went.',
+      inputSchema: { id: z.string().max(100).describe('From get_workouts') },
+      annotations: READ,
+    }, async ({ id }) => {
+      const row = await store.workout(userId, id);
+      if (!row) return refuse('No such workout.');
+      await used('Read a workout');
+      return reply({ ...workoutSummary(row, tz), course: workoutCourse(row, await store.heartRate(userId, row.start_at, row.end_at)) });
     });
 
     server.registerTool('get_sleep', {
@@ -106,7 +121,7 @@ export async function createMcp(store: Store, auth: AuthInfo) {
       description:
         `One metric over time. Units: ${METRIC_NAMES.map((m) => `${m} ${METRICS[m].unit}`).join(', ')}. ` +
         'Use "day" for trends, "hour" for within a day, "minute" for within a workout, "raw" for every reading. ' +
-        'steps and active_energy are always daily totals.',
+        `${METRIC_NAMES.filter((m) => METRICS[m].total).join(', ')} are always daily totals.`,
       inputSchema: {
         metric: z.enum(METRIC_NAMES),
         ...range,
@@ -125,6 +140,7 @@ export async function createMcp(store: Store, auth: AuthInfo) {
       }
       await used(`Read your ${metric.replaceAll('_', ' ')}`);
       const { unit, total } = METRICS[metric];
+      const digits = metric === 'wrist_temperature' ? 2 : 1; // Tenths of a degree matter.
       const values = (rows: unknown[]) => reply({ metric, unit, ...limited('values', rows) });
 
       if (total) {
@@ -138,8 +154,8 @@ export async function createMcp(store: Store, auth: AuthInfo) {
       const readings = metric === 'heart_rate'
         ? await store.heartRate(userId, start, end)
         : (await store.samples(userId, metric, start, end)).map((r) => ({ at: r.start_at, value: r.value! }));
-      if (resolution === 'raw') return values(readings.map((r) => ({ at: localIso(r.at, tz), value: round(r.value) })));
-      return values(summarize(readings.map((r) => bucket(r.at, r.value)), resolution, tz));
+      if (resolution === 'raw') return values(readings.map((r) => ({ at: localIso(r.at, tz), value: round(r.value, digits) })));
+      return values(summarize(readings.map((r) => bucket(r.at, r.value)), resolution, tz, digits));
     });
   }
 
