@@ -86,7 +86,7 @@ struct WorkoutCourse {
                 let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
                 let score = try await optional {
                     try await HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(id), predicate: related)],
-                                                      sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1).result(for: store).first
+                                                      sortDescriptors: []).result(for: store).max { $0.startDate < $1.startDate }
                 }
                 if let score { data[key] = .number(score.quantity.doubleValue(for: .appleEffortScore())) }
             }

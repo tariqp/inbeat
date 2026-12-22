@@ -149,4 +149,16 @@ final class InbeatTests: XCTestCase {
         let pause = DateInterval(start: start + 300, end: start + 360)
         XCTAssertEqual(WorkoutCourse.kilometers([piece(0, 300, 1000), piece(360, 660, 1200)], pauses: [pause]), [300, 250])
     }
+
+    /// Health stops the app when a query is put together wrongly, before it looks at permissions.
+    func testHealthAcceptsTheQueries() async {
+        let health = Health.shared
+        for sport in [HKWorkoutActivityType.running, .cycling] {
+            let workout = HKWorkout(activityType: sport, start: .now - 600, end: .now)
+            _ = try? await WorkoutCourse.read(workout, from: health.store)
+        }
+        _ = try? await health.recentWorkouts()
+        _ = try? await health.lastWorkoutEnd()
+        _ = try? await health.recentSleep()
+    }
 }

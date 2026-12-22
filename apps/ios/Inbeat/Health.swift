@@ -303,10 +303,13 @@ final class Health {
             sent.formUnion(added.map(\.uuid))
         }
         // Again for a few days: the user rates the effort later, and the watch can hand over the rest late.
-        let recent = try await HKSampleQueryDescriptor(
-            predicates: [.workout(HKQuery.predicateForSamples(withStart: Self.daysAgo(3), end: nil))],
-            sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store).filter { !sent.contains($0.uuid) }
+        let recent = try await recentWorkouts().filter { !sent.contains($0.uuid) }
         if !recent.isEmpty { try await api.call("POST", "sync", SyncBody(samples: try await withCourse(recent))) }
+    }
+
+    func recentWorkouts() async throws -> [HKWorkout] {
+        try await HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: Self.daysAgo(3), end: nil))], sortDescriptors: []).result(for: store)
     }
 
     private func withCourse(_ workouts: [HKSample]) async throws -> [Sample] {
