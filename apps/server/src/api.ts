@@ -1,7 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { createPairCode } from './auth.ts';
+import { cleanCode, createCode } from './auth.ts';
 import type { Config } from './config.ts';
 import type { JWTVerifyGetKey } from 'jose';
 import { verifyIdentity } from './identity.ts';
@@ -73,6 +73,16 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
     res.json({ token: await store.createAppSession(user.id) });
   });
 
+  /** For people who run their own server and do not want to use Apple. Only invite.ts makes these codes. */
+  api.post('/auth/code', strict, async (req, res) => {
+    const { code } = z.object({ code: z.string().max(20) }).parse(req.body);
+    const invited = await store.takePending<{ name: string }>('sign-in', cleanCode(code));
+    if (!invited) return void fail(res, 401, 'That code is wrong or has expired.');
+    const user = await store.signIn({ provider: 'code', subject: invited.name }, config.maxUsers);
+    if (!user) return void fail(res, 403, 'This server does not accept new accounts.');
+    res.json({ token: await store.createAppSession(user.id) });
+  });
+
   // ---- Everything below needs the app's token ----
   api.use(async (req, res, next) => {
     const token = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1];
@@ -122,7 +132,7 @@ export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
     res.sendStatus(204);
   });
   api.post('/pair', strict, async (_req, res) => {
-    res.json({ code: await createPairCode(store, me(res)), expires_in: 600 });
+    res.json({ code: await createCode(store, 'pair', { userId: me(res) }), expires_in: 600 });
   });
 
   api.get('/workouts', async (_req, res) => {
