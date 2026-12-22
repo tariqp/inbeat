@@ -9,20 +9,15 @@ struct WelcomeView: View {
     @State private var error: String?
 
     var body: some View {
-        Page {
-            VStack(alignment: .leading, spacing: 20) {
-                Image("Logo").resizable().scaledToFit().frame(width: 230).accessibilityLabel("inbeat")
-                Text("Your Health data,\nin your own agent.").font(.title.weight(.light)).accessibilityAddTraits(.isHeader)
-            }
-            .padding(.top, 60)
-            Card {
-                step(1, "Allow Apple Health")
-                Line()
-                step(2, "Connect Claude or ChatGPT")
-                Line()
-                step(3, "Ask. Get workouts on your watch.")
-            }
-            VStack(spacing: 10) {
+        VStack(spacing: 0) {
+            Spacer()
+            Image("Logo").resizable().scaledToFit().frame(width: 210).accessibilityLabel("inbeat")
+            Text("Your Health data, in your own agent.")
+                .font(.title3).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+                .padding(.top, 22).accessibilityAddTraits(.isHeader)
+            Spacer()
+            VStack(spacing: 14) {
+                ErrorText(text: error, id: "sign_in_error")
                 SignInWithAppleButton(.continue) { request in
                     request.requestedScopes = [.email]
                     request.nonce = nonce?.nonce
@@ -30,35 +25,27 @@ struct WelcomeView: View {
                     finish(result)
                 }
                 .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                .frame(height: 52)
+                .frame(height: 54)
                 .clipShape(.rect(cornerRadius: 16))
                 .disabled(nonce == nil || busy)
                 .opacity(nonce == nil ? 0.4 : 1)
                 .accessibilityIdentifier("sign_in_apple")
-                ErrorText(text: error, id: "sign_in_error")
-            }
-            NavigationLink { ServerView() } label: {
-                Row(icon: "server.rack", title: "Server", detail: model.usesOwnServer ? model.server.host() : "inbeat cloud") { Chevron() }
-                    .padding(.horizontal, 16)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("open_server")
-            if !model.usesOwnServer {
-                Link("Privacy", destination: Server.privacy)
-                    .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("open_privacy")
+                HStack(spacing: 24) {
+                    NavigationLink(model.usesOwnServer ? model.server.host() ?? "Your server" : "Use your own server") { ServerView() }
+                        .accessibilityIdentifier("open_server")
+                    if !model.usesOwnServer {
+                        Link("Privacy", destination: Server.privacy).accessibilityIdentifier("open_privacy")
+                    }
+                }
+                .font(.footnote).foregroundStyle(Color.muted).frame(minHeight: 44)
             }
         }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Color.ink)
+        .background(Color.page)
         .task(id: model.server) { await prepare() }
-    }
-
-    private func step(_ number: Int, _ text: String) -> some View {
-        HStack(spacing: 14) {
-            Text("\(number)").font(.footnote.weight(.semibold)).frame(width: 28, height: 28).overlay { Circle().stroke(Color.line) }
-            Text(text)
-            Spacer()
-        }
-        .frame(minHeight: 56)
     }
 
     /// Apple's button needs the nonce before it is tapped.
