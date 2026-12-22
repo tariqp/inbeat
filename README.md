@@ -1,0 +1,113 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img src="assets/logo.svg" alt="inbeat" width="300">
+  </picture>
+</h1>
+
+<p align="center"><strong>Your Apple Health data in your own AI agent, and your agent's workouts on your Apple Watch.</strong></p>
+
+inbeat is a small open-source bridge between Apple Health and the AI agent you already use: Claude, ChatGPT, or anything else that speaks [MCP](https://modelcontextprotocol.io). It does two things:
+
+- **Read.** Your agent can look up the Health data you choose to share (workouts, heart rate, sleep and so on) and analyze it however you ask.
+- **Send to watch.** When your agent proposes a session, it can send it to your Apple Watch as a structured workout, ready to start from the Workout app.
+
+That is the whole product. inbeat has no coach, no scores and no dashboards of its own. Your agent does the thinking; inbeat gives it access.
+
+> **Status: early development.** The server and the iPhone app work together, but there is no App Store release or hosted server yet.
+
+## What it is for
+
+An example of the kind of conversation inbeat is built for:
+
+> **You:** How did my easy runs this month compare with last month?
+>
+> **Agent:** *(reads your runs from Apple Health)* Your easy pace is about the same, but your average heart rate at that pace is down 4 bpm.
+>
+> **You:** Nice. Give me an interval session for Thursday.
+>
+> **Agent:** 10 min warm-up, then 6 × 800 m at 4:10/km with a 2 min easy jog between, and a 10 min cool-down. Want it on your watch?
+>
+> **You:** Yes.
+>
+> **Agent:** *(sends the workout)* Done. It will be in the Workout app on your watch on Thursday.
+
+## How it works
+
+```
+Apple Health ──▶ iPhone app ──▶ server ──▶ your agent, over MCP
+Apple Watch  ◀── iPhone app ◀── server ◀── your agent
+```
+
+| Folder | What it is |
+| --- | --- |
+| `apps/server` | Express and the MCP SDK in one small process, with SQLite or Postgres. No build step. |
+| `apps/ios` | SwiftUI app: reads Apple Health, schedules workouts with [WorkoutKit](https://developer.apple.com/documentation/workoutkit). |
+| `apps/site` | The website: Next.js, exported as static files. |
+
+The server keeps a copy of what you share because agents ask when your phone is asleep. The phone syncs when you open the app and when Health wakes it in the background, so a workout can take a while to reach the watch. Opening the app sends it at once.
+
+### Morning report
+
+An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. When your night has synced, the app notifies you, and a tap opens Claude or ChatGPT with the question you wrote. Turn it on under **Morning report**.
+
+To get a report without tapping, schedule a task in an agent that supports it. `get_overview` tells the agent whether last night has arrived (`last_night_ready`).
+
+### Tools your agent gets
+
+| Tool | |
+| --- | --- |
+| `get_overview` | What is shared, and how fresh it is |
+| `get_workouts` | Completed workouts |
+| `get_sleep` | Nights, by stage |
+| `get_metric` | Heart rate, resting heart rate, HRV, VO₂ max, weight, steps, active energy |
+| `send_workout` | Send a structured workout to the watch |
+| `get_sent_workouts`, `cancel_workout` | See and take back what was sent |
+
+## Run your own server
+
+You need Docker and a domain with https in front (Caddy, Cloudflare Tunnel, or similar).
+
+```bash
+cp apps/server/.env.example apps/server/.env   # set PUBLIC_URL
+docker compose up -d                 # listens on 127.0.0.1:3000
+```
+
+In the app choose **Server › Your own server**, enter the address and sign in with Apple. Apple sign-in needs no setup on your side; Google is optional, see [`apps/server/.env.example`](apps/server/.env.example). `MAX_USERS=1` keeps the server to yourself.
+
+Everything is in one SQLite file in the `data` volume. To back it up while running, use `sqlite3 inbeat.db ".backup copy.db"`.
+
+### Postgres, for many users or several instances
+
+Set `DATABASE_URL=postgres://…` and the same server uses Postgres instead. Nothing else changes, but data is not moved from one to the other. SQLite allows only one instance.
+
+`npx nx test:load inbeat-server` measures either one with 10,000 accounts, 1,000 of them with 90 days of heart rate and sleep. On a laptop, at 200 requests a second, 95% of requests took under 12 ms on SQLite and under 25 ms on Postgres. Plan for about 2 MB per user.
+
+## Connect an agent
+
+1. In the app open **Connect an agent** and copy the address, which ends in `/mcp`.
+2. Add it as a custom connector in your agent.
+3. On the page that opens, enter the code from the app and choose whether the agent may send workouts.
+
+## What inbeat is not
+
+- **Not a coach.** It contains no training logic. Plans and advice come from your agent.
+- **Not a dashboard.** There are no charts, scores or streaks in the app.
+- **Not tied to one AI.** Any MCP-capable agent can use it.
+
+## Your data
+
+- You choose each kind of data in the app. Turning one off deletes it from the server.
+- Each agent is approved separately, can be read only, and loses access the moment you remove it.
+- Deleting your account deletes everything on the server. Apple Health keeps the original.
+- Data is not encrypted inside the database, so whoever runs the server can read it. If that matters to you, run your own.
+- What an agent reads goes to the company behind that agent.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). inbeat stays small on purpose: ideas that make agents better at reading or sending are welcome, scores and dashboards are not.
+
+## License
+
+[MIT](LICENSE)
