@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.3.0](https://github.com/tariqp/inbeat/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **ios:** add Reports and Settings tabs, and your own reports ([38986a9](https://github.com/tariqp/inbeat/commit/38986a9a4f2ca2dd4d56bd6cc9bc51e1be4b2a2a))
+* **ios:** add Reports and Settings tabs, with reports after workouts and every week ([6518fa5](https://github.com/tariqp/inbeat/commit/6518fa5370e7506084b6d510342e74afcacb7152))
+* **ios:** add the privacy manifest ([ef56e0a](https://github.com/tariqp/inbeat/commit/ef56e0aac43a3f08f65e3d80baecc8e69166b115))
+* **ios:** edit reports and add your own ([06c73c2](https://github.com/tariqp/inbeat/commit/06c73c260014be41f2e6524e29ed378d84ea628d))
+* **ios:** send consent to the server, and ask again where none is recorded ([c2d0e20](https://github.com/tariqp/inbeat/commit/c2d0e2077c373953aa5ed5572a8f4a5ae2049580))
+* **ios:** show the version under Account ([d784b50](https://github.com/tariqp/inbeat/commit/d784b50fb94f003f2861a77c59558bac1396e8c0))
+* **ios:** sign in to your own server with a code ([22dafe6](https://github.com/tariqp/inbeat/commit/22dafe6204bbc0587a38e433067daec5115190cb))
+* **ios:** simplify the sign-in page ([517dd6e](https://github.com/tariqp/inbeat/commit/517dd6e8b717a730400da26a95cd5d8336c562e8))
+* **server:** record consent with the words shown ([bf3bfb2](https://github.com/tariqp/inbeat/commit/bf3bfb207245d657e38d3a789656488020ba9b7a))
+* **server:** sign in with a code made on the server ([ae2d716](https://github.com/tariqp/inbeat/commit/ae2d716d274f776895d8208aaf6b0c20b9e2750b))
+* sign in to your own server with a code ([af5c9d8](https://github.com/tariqp/inbeat/commit/af5c9d87744e4afda5d125a3bcf82cf1cc3309f5))
+* sign in with Apple only ([1e230ac](https://github.com/tariqp/inbeat/commit/1e230acbf10b18c88e89c0dd453ed0da30a322c4))
+
+
+### Bug Fixes
+
+* ask for consent before sharing anything, and record it ([30066ec](https://github.com/tariqp/inbeat/commit/30066eca735a74a395ffbcd529278deea284a5b1))
+* **ios:** add the Health text App Store Connect requires ([324874d](https://github.com/tariqp/inbeat/commit/324874dc68eef10b7b7ccd02c5cdfd3da406456f))
+* **ios:** share nothing until the user turns it on ([1ec009c](https://github.com/tariqp/inbeat/commit/1ec009c7faffcbc63e7d08b4ee5c72653f52ace5))
+* **server:** do not allow agents to send workouts in advance ([35bea85](https://github.com/tariqp/inbeat/commit/35bea854095fe1705d03464243f7dba03358f5d6))
+
 ## [0.2.0](https://github.com/tariqp/inbeat/compare/v0.1.0...v0.2.0) (2026-12-22)
 
 
