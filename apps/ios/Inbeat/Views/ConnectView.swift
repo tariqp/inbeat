@@ -6,7 +6,7 @@ struct ConnectView: View {
     @State private var copied = false
     @State private var error: String?
 
-    private var address: String { model.server.appending(path: "mcp").absoluteString }
+    private var address: String { (model.server?.absoluteString ?? "") + "/mcp" }
 
     var body: some View {
         Page(title: "Connect an agent") {
@@ -37,7 +37,7 @@ struct ConnectView: View {
                 }
             }
             ErrorText(text: error, id: "connect_error")
-            Text("Only enter the code on \(model.server.host() ?? "your server").")
+            Text("Only enter the code on \(model.serverName).")
                 .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 4)
         }
         .onDisappear { Task { await model.refreshAgents() } }

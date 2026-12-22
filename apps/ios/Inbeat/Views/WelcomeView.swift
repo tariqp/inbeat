@@ -18,24 +18,32 @@ struct WelcomeView: View {
             Spacer()
             VStack(spacing: 14) {
                 ErrorText(text: error, id: "sign_in_error")
-                SignInWithAppleButton(.continue) { request in
-                    request.requestedScopes = [.email]
-                    request.nonce = nonce?.nonce
-                } onCompletion: { result in
-                    finish(result)
-                }
-                .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                .frame(height: 54)
-                .clipShape(.rect(cornerRadius: 16))
-                .disabled(nonce == nil || busy)
-                .opacity(nonce == nil ? 0.4 : 1)
-                .accessibilityIdentifier("sign_in_apple")
-                HStack(spacing: 24) {
-                    NavigationLink(model.usesOwnServer ? model.server.host() ?? "Your server" : "Use your own server") { ServerView() }
-                        .accessibilityIdentifier("open_server")
-                    if !model.usesOwnServer {
-                        Link("Privacy", destination: Server.privacy).accessibilityIdentifier("open_privacy")
+                if model.server == nil {
+                    Text("It goes from this phone to a server you choose, and nowhere else until you approve an agent.")
+                        .font(.footnote).foregroundStyle(Color.muted).multilineTextAlignment(.center)
+                    NavigationLink("Enter your server") { ServerView() }
+                        .buttonStyle(MainButton()).accessibilityIdentifier("open_server")
+                } else {
+                    SignInWithAppleButton(.continue) { request in
+                        request.requestedScopes = [.email]
+                        request.nonce = nonce?.nonce
+                    } onCompletion: { result in
+                        finish(result)
                     }
+                    .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+                    .frame(height: 54)
+                    .clipShape(.rect(cornerRadius: 16))
+                    .disabled(nonce == nil || busy)
+                    .opacity(nonce == nil ? 0.4 : 1)
+                    .accessibilityIdentifier("sign_in_apple")
+                }
+                HStack(spacing: 24) {
+                    if model.server == nil {
+                        Link("How to run one", destination: Server.guide).accessibilityIdentifier("open_guide")
+                    } else {
+                        NavigationLink(model.serverName) { ServerView() }.accessibilityIdentifier("open_server")
+                    }
+                    Link("Privacy", destination: Server.privacy).accessibilityIdentifier("open_privacy")
                 }
                 .font(.footnote).foregroundStyle(Color.muted).frame(minHeight: 44)
             }
@@ -52,11 +60,12 @@ struct WelcomeView: View {
     private func prepare() async {
         nonce = nil
         error = nil
+        guard model.server != nil else { return }
         do {
             nonce = try await model.appleNonce()
         } catch is CancellationError {
         } catch {
-            self.error = "\(model.server.host() ?? "The server") cannot be reached. \(error.localizedDescription)"
+            self.error = "\(model.serverName) cannot be reached. \(error.localizedDescription)"
         }
     }
 

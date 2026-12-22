@@ -30,7 +30,7 @@ xcrun devicectl device install app --device "$phone" build/Build/Products/Debug-
 
 # Another server: set INBEAT_SERVER. You then sign in inside the app, with a code made there by invite.ts.
 if [ -n "${INBEAT_SERVER:-}" ] && [ -z "${INBEAT_TOKEN:-}" ]; then
-  echo "Installed. Open inbeat, choose your own server, and enter $INBEAT_SERVER and a sign-in code from it."
+  echo "Installed. Open inbeat, choose Enter your server, and enter $INBEAT_SERVER and a sign-in code from it."
   echo "If the app does not open: Settings › General › VPN & Device Management › your account › Trust."
   exit
 fi

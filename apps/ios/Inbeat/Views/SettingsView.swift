@@ -13,13 +13,11 @@ struct SettingsView: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("open_share")
                 Line()
                 NavigationLink { ServerView() } label: {
-                    Row(icon: "server.rack", title: "Server", detail: model.usesOwnServer ? model.server.host() : "inbeat cloud") { Chevron() }
+                    Row(icon: "server.rack", title: "Server", detail: model.serverName) { Chevron() }
                 }.buttonStyle(.plain).accessibilityIdentifier("open_server")
-                if !model.usesOwnServer {
-                    Line()
-                    Link(destination: Server.privacy) { Row(icon: "hand.raised", title: "Privacy") { Chevron() } }
-                        .accessibilityIdentifier("open_privacy")
-                }
+                Line()
+                Link(destination: Server.privacy) { Row(icon: "hand.raised", title: "Privacy") { Chevron() } }
+                    .accessibilityIdentifier("open_privacy")
             }
             Card(title: "Account") {
                 Button { Task { await model.signOut() } } label: { Row(title: "Sign out") { EmptyView() } }
@@ -33,7 +31,7 @@ struct SettingsView: View {
                 .font(.footnote).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("app_version")
         }
-        .confirmationDialog("Delete everything on \(model.server.host() ?? "the server")?", isPresented: $confirm, titleVisibility: .visible) {
+        .confirmationDialog("Delete everything on \(model.serverName)?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete account and data", role: .destructive) {
                 Task { do { try await model.deleteAccount() } catch { self.error = error.localizedDescription } }
             }.accessibilityIdentifier("delete_account_confirm")

@@ -14,7 +14,7 @@ final class InbeatTests: XCTestCase {
     }
 
     func testConsentKeepsTheWordsShown() throws {
-        let words = Consent.Words(server: URL(string: "https://health.example.com")!)
+        let words = Consent.Words(server: "health.example.com")
         let data = try JSONEncoder().encode(Consent(kinds: [.sleep, .workout], allowSend: false, words: words))
         let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(sent["kinds"] as? [String], ["workout", "sleep"])
@@ -22,7 +22,6 @@ final class InbeatTests: XCTestCase {
         let text = try XCTUnwrap(sent["text"] as? String)
         for shown in [words.destination, words.agents, words.send, words.sendDetail, words.change] { XCTAssertTrue(text.contains(shown)) }
         XCTAssertTrue(words.destination.contains("health.example.com. "))
-        XCTAssertTrue(Consent.Words(server: Server.cloud).destination.contains("run by the maker of inbeat"))
     }
 
     func testNonceMatchesTheServer() {

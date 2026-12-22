@@ -8,7 +8,7 @@ struct ShareView: View {
     @State private var busy = false
     @State private var error: String?
 
-    private var words: Consent.Words { .init(server: model.server) }
+    private var words: Consent.Words { .init(server: model.serverName) }
 
     var body: some View {
         Page(title: "Choose what to share") {
@@ -56,11 +56,9 @@ struct ShareView: View {
             .accessibilityIdentifier("share_save")
             Text(words.change)
                 .font(.footnote).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-            if !model.usesOwnServer {
-                Link("Privacy", destination: Server.privacy)
-                    .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("open_privacy")
-            }
+            Link("Privacy", destination: Server.privacy)
+                .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("open_privacy")
         }
         .tint(.good)
         .onAppear { kinds = model.kinds; send = model.allowSend }
