@@ -32,7 +32,7 @@ export default function Privacy() {
             <li><strong>Workouts agents send you,</strong> until they are removed.</li>
             <li><strong>Your consent.</strong> What you chose to share, which agents you approved or removed, when, and the words you were shown. We keep this to be able to prove that you agreed, until you delete your account.</li>
           </ul>
-          <p>The question you write for the morning report stays on your phone until you open it in your agent.</p>
+          <p>The questions you write for reports stay on your phone until you open them in your agent.</p>
 
           <h2>Why we may use it</h2>
           <p>Health data is sensitive, so we use it only with your consent. You give it by choosing what to share in the app and by approving each agent. You can take it back at any time by turning a kind of data off, removing an agent or deleting your account.</p>
@@ -54,7 +54,7 @@ export default function Privacy() {
           <p>Your data in Apple Health is never changed or deleted by inbeat.</p>
 
           <h2>Your rights</h2>
-          <p>In the app, <strong>Account › Delete account and data</strong> deletes everything at once. You can also write to us to get a copy of your data, correct it, or ask anything about it. If you think we handle it wrongly, you can complain to the data protection authority where you live.</p>
+          <p>In the app, <strong>Settings › Delete account and data</strong> deletes everything at once. You can also write to us to get a copy of your data, correct it, or ask anything about it. If you think we handle it wrongly, you can complain to the data protection authority where you live.</p>
           <p>inbeat is not meant for anyone under 16.</p>
 
           <h2>This website</h2>

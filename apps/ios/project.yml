@@ -32,6 +32,8 @@ targets:
         NSHealthShareUsageDescription: >-
           inbeat sends the Health data you choose to your server, so the AI
           agents you connect can read it.
+        # Required by App Store Connect for every app with HealthKit.
+        NSHealthUpdateUsageDescription: inbeat does not write to Apple Health.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

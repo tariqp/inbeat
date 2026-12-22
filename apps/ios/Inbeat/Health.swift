@@ -337,6 +337,12 @@ final class Health {
         return samples.filter { asleep.contains($0.value) }.map { DateInterval(start: $0.startDate, end: $0.endDate) }
     }
 
+    func lastWorkoutEnd() async throws -> Date? {
+        try await HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: Self.daysAgo(1), end: nil))],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1).result(for: store).first?.endDate
+    }
+
     static func daysAgo(_ days: Int) -> Date {
         Calendar.current.startOfDay(for: Calendar.current.date(byAdding: .day, value: -days, to: .now)!)
     }
