@@ -67,10 +67,6 @@ struct HomeView: View {
         .refreshable { await model.sync() }
         .toolbar {
             ToolbarItem(placement: .principal) { Image("Logo").resizable().scaledToFit().frame(height: 22).accessibilityLabel("inbeat") }
-            ToolbarItem(placement: .topBarTrailing) {
-                Link(destination: Server.source) { Image("GitHub").resizable().scaledToFit().frame(width: 22, height: 22) }
-                    .accessibilityLabel("inbeat on GitHub").accessibilityIdentifier("open_github")
-            }
         }
     }
 }
