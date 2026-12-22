@@ -67,20 +67,9 @@ To get a report without tapping, schedule a task in an agent that supports it. `
 
 ## Run your own server
 
-You need Docker and a domain with https in front (Caddy, Cloudflare Tunnel, or similar).
+You need Docker and a domain. **[The self-hosting guide](docs/self-hosting.md)** goes through all of it: https, the iPhone app, settings, backups and updates.
 
-```bash
-cp apps/server/.env.example apps/server/.env   # set PUBLIC_URL
-docker compose up -d                 # listens on 127.0.0.1:3000
-```
-
-In the app choose **Server › Your own server**, enter the address and sign in with Apple. It needs no setup on your side, and you can hide your email address. `MAX_USERS=1` keeps the server to yourself.
-
-Everything is in one SQLite file in the `data` volume. To back it up while running, use `sqlite3 inbeat.db ".backup copy.db"`.
-
-### Postgres, for many users or several instances
-
-Set `DATABASE_URL=postgres://…` and the same server uses Postgres instead. Nothing else changes, but data is not moved from one to the other. SQLite allows only one instance.
+The server keeps everything in one SQLite file. For many users or several instances it can use Postgres instead.
 
 `npx nx test:load inbeat-server` measures either one with 10,000 accounts, 1,000 of them with 90 days of heart rate and sleep. On a laptop, at 200 requests a second, 95% of requests took under 12 ms on SQLite and under 25 ms on Postgres. Plan for about 2 MB per user.
 
