@@ -26,7 +26,7 @@ export default function Privacy() {
           <h2>What the app sends to your server</h2>
           <ul>
             <li><strong>The Health data you switch on.</strong> Workouts, sleep, heart rate, resting heart rate, heart rate variability, heart rate recovery, respiratory rate, wrist temperature, blood oxygen, VO₂ max, steps, distance, flights climbed, active energy, exercise time, time in daylight, weight and body fat. A workout includes its sport, times, distance, energy, heart rate, how hard it felt, the name of the app or device that recorded it and, for runs, pace, power and cadence. Routes and locations are not read.</li>
-            <li><strong>Your sign-in.</strong> With Apple: the identifier Apple gives for you and your email address, or a relay address if you choose Hide My Email. With a code: only the name the code was made for.</li>
+            <li><strong>Your sign-in.</strong> Only the name your sign-in code was made for.</li>
             <li><strong>Your time zone,</strong> so days and nights are counted correctly.</li>
             <li><strong>Your consent.</strong> What you chose to share, when, and the words you were shown.</li>
           </ul>
@@ -46,7 +46,7 @@ export default function Privacy() {
           <p>inbeat is not meant for anyone under 16.</p>
 
           <h2>Our test server</h2>
-          <p>We run api.inbeat.app for ourselves and a few invited testers. If you use it, we are responsible for your data there, and use it only with your consent, to make inbeat work for you. DigitalOcean hosts it in Frankfurt, Germany, and Cloudflare passes on the traffic and can technically see it on the way. The data is not encrypted inside the database; we look at it only when that is needed to fix a problem or the law requires it. Daily backups are kept for about two weeks. Write to us for a copy or a correction, and if you think we handle your data wrongly, you can complain to the data protection authority where you live.</p>
+          <p>We run api.inbeat.app for ourselves and a few invited testers. If you use it, we are responsible for your data there, and use it only with your consent, to make inbeat work for you. DigitalOcean hosts it in Frankfurt, Germany, and Cloudflare passes on the traffic and can technically see it on the way. The data is not encrypted inside the database; we look at it only when that is needed to fix a problem or the law requires it. Accounts made there with Apple, in earlier versions, also hold the identifier and email address Apple gave. Daily backups are kept for about two weeks. Write to us for a copy or a correction, and if you think we handle your data wrongly, you can complain to the data protection authority where you live.</p>
 
           <h2>This website</h2>
           <p>It has no analytics and sets no cookies of its own. Cloudflare delivers it and processes your IP address to do so. On a server, the page where you approve an agent uses one cookie, for at most an hour, to keep that sign-in tied to your browser.</p>
