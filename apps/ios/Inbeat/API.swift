@@ -14,7 +14,13 @@ struct API {
     var token: String?
 
     struct Info: Decodable { let name: String }
-    struct Me: Decodable { let email: String?; let allowSend: Bool; let syncedAt: Double? }
+    struct Me: Decodable {
+        let email: String?
+        let allowSend: Bool
+        let syncedAt: Double?
+        /// Missing on servers from before consent was recorded.
+        let consented: Bool?
+    }
     struct Agent: Decodable, Identifiable {
         let id: String
         let name: String
