@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
     @MainActor
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        if response.notification.request.identifier == MorningReport.notification { MorningReport.ask() }
+        Report(rawValue: response.notification.request.identifier)?.ask()
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         .banner
@@ -39,10 +39,25 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        NavigationStack {
-            if !model.signedIn { WelcomeView() }
-            else if !model.setUp { ShareView() }
-            else { HomeView() }
+        if model.signedIn, model.setUp {
+            MainTabs()
+        } else {
+            NavigationStack {
+                if model.signedIn { ShareView() } else { WelcomeView() }
+            }
+        }
+    }
+}
+
+struct MainTabs: View {
+    var body: some View {
+        TabView {
+            NavigationStack { HomeView() }
+                .tabItem { Label("Home", systemImage: "house").accessibilityIdentifier("tab_home") }
+            NavigationStack { ReportsView() }
+                .tabItem { Label("Reports", systemImage: "doc.text").accessibilityIdentifier("tab_reports") }
+            NavigationStack { SettingsView() }
+                .tabItem { Label("Settings", systemImage: "person").accessibilityIdentifier("tab_settings") }
         }
     }
 }

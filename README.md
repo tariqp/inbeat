@@ -48,9 +48,9 @@ Apple Watch  ◀── iPhone app ◀── server ◀── your agent
 
 The server keeps a copy of what you share because agents ask when your phone is asleep. The phone syncs when you open the app and when Health wakes it in the background, so a workout can take a while to reach the watch. Opening the app sends it at once.
 
-### Morning report
+### Reports
 
-An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. When your night has synced, the app notifies you, and a tap opens Claude or ChatGPT with the question you wrote. Turn it on under **Morning report**.
+An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. The app notifies you when your night or a workout has synced, or once a week, and a tap opens Claude or ChatGPT with the question you wrote. Turn them on under **Reports**.
 
 To get a report without tapping, schedule a task in an agent that supports it. `get_overview` tells the agent whether last night has arrived (`last_night_ready`).
 

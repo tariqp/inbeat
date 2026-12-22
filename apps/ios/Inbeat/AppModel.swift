@@ -179,7 +179,7 @@ final class AppModel {
                 }
             }
             guard token == api.token else { return }
-            if kinds.contains(.sleep) { await MorningReport.sleepSynced() }
+            await Report.synced(kinds)
             lastSync = .now
             defaults.set(lastSync, forKey: "lastSync")
             error = nil

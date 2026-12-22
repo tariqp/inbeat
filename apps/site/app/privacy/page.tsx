@@ -54,7 +54,7 @@ export default function Privacy() {
           <p>Your data in Apple Health is never changed or deleted by inbeat.</p>
 
           <h2>Your rights</h2>
-          <p>In the app, <strong>Account › Delete account and data</strong> deletes everything at once. You can also write to us to get a copy of your data, correct it, or ask anything about it. If you think we handle it wrongly, you can complain to the data protection authority where you live.</p>
+          <p>In the app, <strong>Settings › Delete account and data</strong> deletes everything at once. You can also write to us to get a copy of your data, correct it, or ask anything about it. If you think we handle it wrongly, you can complain to the data protection authority where you live.</p>
           <p>inbeat is not meant for anyone under 16.</p>
 
           <h2>This website</h2>

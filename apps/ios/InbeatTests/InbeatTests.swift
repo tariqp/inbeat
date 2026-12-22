@@ -77,7 +77,7 @@ final class InbeatTests: XCTestCase {
         let midnight = Calendar.current.startOfDay(for: .now)
         func at(_ hour: Double) -> Date { midnight + hour * 3600 }
         func ready(_ sleep: [(Double, Double)], now: Double) -> Date? {
-            MorningReport.time(for: sleep.map { DateInterval(start: at($0.0), end: at($0.1)) }, now: at(now))
+            Report.morningTime(for: sleep.map { DateInterval(start: at($0.0), end: at($0.1)) }, now: at(now))
         }
         XCTAssertEqual(ready([(-1, 3), (3.2, 7)], now: 7.1), at(7) + 20 * 60, "Waits in case you fall asleep again")
         XCTAssertEqual(ready([(-1, 7)], now: 9), at(9), "Synced late: at once")
@@ -88,7 +88,14 @@ final class InbeatTests: XCTestCase {
     }
 
     func testPromptGoesIntoTheLink() {
-        let url = MorningReport.App.claude.link(asking: "How did I sleep? 7 & 8 + more")
+        let url = AgentApp.claude.link(asking: "How did I sleep? 7 & 8 + more")
         XCTAssertEqual(url.absoluteString, "https://claude.ai/new?q=How%20did%20I%20sleep?%207%20%26%208%20%2B%20more")
+    }
+
+    func testAWorkoutIsToldOnce() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertTrue(Report.isNews(workoutEnd: now - 600, lastTold: now - 90_000, now: now))
+        XCTAssertFalse(Report.isNews(workoutEnd: now - 600, lastTold: now - 600, now: now), "Already told")
+        XCTAssertFalse(Report.isNews(workoutEnd: now - 7 * 3600, lastTold: nil, now: now), "Synced long after")
     }
 }
