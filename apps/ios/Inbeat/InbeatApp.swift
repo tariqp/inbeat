@@ -33,6 +33,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         Reports.shared.report(for: response.notification.request.identifier)?.ask()
     }
+    /// Only reaches the app while it is still running. Otherwise the next change in Health, or opening the app, catches up.
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        Task { await AppModel.shared.unlocked() }
+    }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         .banner
     }

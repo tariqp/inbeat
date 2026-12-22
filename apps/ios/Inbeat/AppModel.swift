@@ -21,6 +21,8 @@ final class AppModel {
 
     private let defaults = UserDefaults.standard
     private var syncAgain = false
+    /// Health is encrypted while the phone is locked, so a sync in the background can find it closed.
+    private var waitingForUnlock = false
 
     var api: API { API(server: server, token: token) }
     var signedIn: Bool { token != nil }
@@ -181,11 +183,16 @@ final class AppModel {
             }
             allowSend = me.allowSend
             agents = try await api.get("agents")
+            waitingForUnlock = false
             for kind in Kind.allCases where kinds.contains(kind) {
                 do {
                     try await Health.shared.sync(kind, with: api)
-                } catch let error as HKError where error.code == .errorDatabaseInaccessible || error.code == .errorNoData || error.code == .errorAuthorizationNotDetermined {
-                    continue // The phone is locked, or there is nothing of this kind.
+                } catch let error as HKError where error.code == .errorNoData || error.code == .errorAuthorizationNotDetermined {
+                    continue // There is nothing of this kind.
+                } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+                    // Not a finished sync, so the time of the last one stays. Each kind goes on from where it was.
+                    waitingForUnlock = true
+                    return
                 }
             }
             guard token == api.token else { return }
@@ -198,6 +205,11 @@ final class AppModel {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    /// Call when the phone is unlocked.
+    func unlocked() async {
+        if waitingForUnlock { await sync() }
     }
 
     func refreshAgents() async {
