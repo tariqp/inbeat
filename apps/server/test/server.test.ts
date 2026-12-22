@@ -7,6 +7,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../src/app.ts';
+import { createCode } from '../src/auth.ts';
 import type { Config } from '../src/config.ts';
 import { type Db, openDb } from '../src/db.ts';
 import { nonceFor } from '../src/identity.ts';
@@ -272,6 +273,27 @@ test('Apple on the agent page finds an account, but never makes one', async () =
 
   assert.equal((await appSignIn('one-too-many')).status, 403, 'MAX_USERS');
   assert.equal((await appSignIn('ana')).status, 200);
+});
+
+test('a code from the server signs in without Apple', async () => {
+  const signIn = (code: string) => post('/api/auth/code', { code });
+  const idOf = async (res: Response) => (await store.appSession(await tokenOf(res)))!;
+  const full = await createCode(store, 'sign-in', { name: 'dora' });
+  assert.equal((await signIn(full)).status, 403, 'MAX_USERS counts these accounts too');
+
+  config.maxUsers++;
+  const code = await createCode(store, 'sign-in', { name: 'dora' });
+  assert.equal((await signIn('AAAA-AAAA')).status, 401);
+  const first = await signIn(code.toLowerCase().replace('-', ' '));
+  assert.equal(first.status, 200);
+  assert.equal((await signIn(code)).status, 401, 'a code works once');
+  const id = await idOf(first);
+  assert.equal(await idOf(await signIn(await createCode(store, 'sign-in', { name: 'dora' }))), id, 'the same name is the same account');
+
+  const pair = await createCode(store, 'pair', { userId: id });
+  assert.equal((await signIn(pair)).status, 401, 'a code for an agent does not sign in');
+  await store.deleteUser(id);
+  config.maxUsers--;
 });
 
 test('wrong codes run out', async () => {

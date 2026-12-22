@@ -76,6 +76,12 @@ final class AppModel {
         finishSignIn(answer.token)
     }
 
+    /// A code made on the user's own server, for signing in without Apple.
+    func signIn(code: String) async throws {
+        let answer: API.Token = try await api.post("auth/code", ["code": code])
+        finishSignIn(answer.token)
+    }
+
     private func finishSignIn(_ token: String) {
         Keychain.token = token
         self.token = token

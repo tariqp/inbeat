@@ -198,8 +198,7 @@ export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) 
       await store.takePending('login', id);
       return void res.status(400).send(messagePage('Too many tries', 'Start again from your agent.'));
     }
-    const code = String(req.body.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const pair = await store.takePending<{ userId: string }>('pair', code);
+    const pair = await store.takePending<{ userId: string }>('pair', cleanCode(req.body.code));
     if (!pair) {
       await save(id, { ...login, attempts: (login.attempts ?? 0) + 1 });
       return void showSignIn(res, id, login, 'That code is wrong or has expired.');
@@ -233,12 +232,17 @@ export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) 
 }
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-/** The one-time code the app shows, typed into the approval page. */
-export async function createPairCode(store: Store, userId: string) {
+/**
+ * A one-time code. pair: shown in the app, typed into the approval page.
+ * sign-in: made on the server with invite.ts, typed into the app.
+ */
+export async function createCode(store: Store, kind: 'pair' | 'sign-in', data: object) {
   const code = Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-  await store.putPending('pair', { userId }, 10 * MINUTE, code);
+  await store.putPending(kind, data, 10 * MINUTE, code);
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
+
+export const cleanCode = (typed: unknown) => String(typed ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function readCookie(req: Request) {
   const match = /(?:^|;\s*)inbeat_login=([\w-]{43})(?:;|$)/.exec(req.headers.cookie ?? '');

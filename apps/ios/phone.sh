@@ -1,5 +1,6 @@
 #!/bin/bash
-# Puts inbeat on your own iPhone with a free Apple account, signed in to the server on this Mac.
+# Puts inbeat on your own iPhone with a free Apple account, signed in to the server on this Mac,
+# or with INBEAT_SERVER=https://… for a server elsewhere.
 #   apps/ios/phone.sh <team ID> [bundle ID]
 # Needs: the server running (npm run dev), and the phone on the same network and known to Xcode.
 # A free account has no Sign in with Apple, and the app stops opening after 7 days: run this again.
@@ -27,7 +28,12 @@ xcodebuild build -quiet -project Inbeat.xcodeproj -scheme Inbeat -destination "p
   DEVELOPMENT_TEAM="$team" PRODUCT_BUNDLE_IDENTIFIER="$bundle" CODE_SIGN_ENTITLEMENTS="$work/free.entitlements"
 xcrun devicectl device install app --device "$phone" build/Build/Products/Debug-iphoneos/Inbeat.app >/dev/null
 
-# Another server: set INBEAT_SERVER, and INBEAT_TOKEN to a session made there with dev-token.ts.
+# Another server: set INBEAT_SERVER. You then sign in inside the app, with a code made there by invite.ts.
+if [ -n "${INBEAT_SERVER:-}" ] && [ -z "${INBEAT_TOKEN:-}" ]; then
+  echo "Installed. Open inbeat, choose your own server, and enter $INBEAT_SERVER and a sign-in code from it."
+  echo "If the app does not open: Settings › General › VPN & Device Management › your account › Trust."
+  exit
+fi
 server=${INBEAT_SERVER:-"http://$(scutil --get LocalHostName).local:3000"}
 token=${INBEAT_TOKEN:-$(cd ../server && PUBLIC_URL=http://localhost:3000 node --env-file-if-exists=.env src/dev-token.ts)}
 open_app() {
