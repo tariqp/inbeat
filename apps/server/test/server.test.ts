@@ -269,6 +269,12 @@ test('a batch is all or nothing', async () => {
   assert.equal((await store.user(user.id))!.timezone, 'UTC');
 });
 
+test('health tells the version', async () => {
+  const health = (await (await fetch(`${base}/health`)).json()) as { ok: boolean; version: string };
+  assert.equal(health.ok, true);
+  assert.match(health.version, /^\d+\.\d+\.\d+$/);
+});
+
 test('days follow the time zone, also when the clocks change', () => {
   assert.equal(localIso(Date.parse('2026-12-22T23:30:00Z'), TZ), '2026-12-23T00:30:00+01:00');
   assert.equal(dayStart('2026-03-29', TZ), Date.parse('2026-03-28T23:00:00Z'));

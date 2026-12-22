@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import project from '../../../package.json' with { type: 'json' };
 import { createApi } from './api.ts';
 import { createAuth, SCOPES } from './auth.ts';
 import type { Config } from './config.ts';
@@ -18,7 +19,7 @@ export function createApp(config: Config, store: Store, keys: Keys = remoteKeys(
   const auth = createAuth(config, store, keys);
   const mcpUrl = new URL(`${config.publicUrl}/mcp`);
 
-  app.get('/health', (_req, res) => void res.json({ ok: true }));
+  app.get('/health', (_req, res) => void res.json({ ok: true, version: project.version }));
   app.use('/api', createApi(config, store, keys));
   app.use('/login', auth.pages);
   app.use(
