@@ -5,10 +5,13 @@ struct ServerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var own = false
     @State private var address = ""
+    @State private var code = ""
     @State private var busy = false
     @State private var error: String?
     @State private var confirm = false
 
+    /// Only for the user's own server: nobody can make codes for inbeat cloud.
+    private var usesCode: Bool { own && !model.signedIn && !code.isEmpty }
     private var wanted: URL? { own ? Server.parse(address) : Server.cloud }
 
     var body: some View {
@@ -27,8 +30,19 @@ struct ServerView: View {
                         .accessibilityLabel("Server address").accessibilityIdentifier("server_address")
                 }
             }
+            if own && !model.signedIn {
+                Card(title: "Sign-in code") {
+                    TextField("Optional", text: $code)
+                        .font(.body.monospaced()).textContentType(.oneTimeCode)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .frame(minHeight: 56)
+                        .accessibilityLabel("Sign-in code").accessibilityIdentifier("server_code")
+                }
+                Text("Make one on your server to sign in without Apple. Leave it empty to use Apple.")
+                    .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 4)
+            }
             ErrorText(text: error, id: "server_error")
-            Button(busy ? "Checking…" : "Save") {
+            Button(busy ? "Checking…" : usesCode ? "Sign in" : "Save") {
                 if model.signedIn && wanted != model.server { confirm = true } else { save() }
             }
             .buttonStyle(MainButton()).disabled(busy || (own && address.isEmpty))
@@ -64,11 +78,15 @@ struct ServerView: View {
         busy = true
         error = nil
         Task {
+            defer { busy = false }
+            do { try await model.use(url) } catch {
+                self.error = "No inbeat server answered at \(url.absoluteString). \(error.localizedDescription)"
+                return
+            }
             do {
-                try await model.use(url)
+                if usesCode { try await model.signIn(code: code) }
                 dismiss()
-            } catch { self.error = "No inbeat server answered at \(url.absoluteString). \(error.localizedDescription)" }
-            busy = false
+            } catch { self.error = error.localizedDescription }
         }
     }
 }
