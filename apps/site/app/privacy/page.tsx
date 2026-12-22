@@ -32,7 +32,7 @@ export default function Privacy() {
             <li><strong>Workouts agents send you,</strong> until they are removed.</li>
             <li><strong>Your consent.</strong> What you chose to share, which agents you approved or removed, when, and the words you were shown. We keep this to be able to prove that you agreed, until you delete your account.</li>
           </ul>
-          <p>The question you write for the morning report stays on your phone until you open it in your agent.</p>
+          <p>The questions you write for reports stay on your phone until you open them in your agent.</p>
 
           <h2>Why we may use it</h2>
           <p>Health data is sensitive, so we use it only with your consent. You give it by choosing what to share in the app and by approving each agent. You can take it back at any time by turning a kind of data off, removing an agent or deleting your account.</p>

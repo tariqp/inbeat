@@ -98,4 +98,33 @@ final class InbeatTests: XCTestCase {
         XCTAssertFalse(Report.isNews(workoutEnd: now - 600, lastTold: now - 600, now: now), "Already told")
         XCTAssertFalse(Report.isNews(workoutEnd: now - 7 * 3600, lastTold: nil, now: now), "Synced long after")
     }
+
+    @MainActor
+    func testReportsAreKeptAndCanBeChanged() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "reports-test"))
+        defaults.removePersistentDomain(forName: "reports-test")
+        let reports = Reports(defaults: defaults)
+        XCTAssertEqual(reports.all.map(\.id), ["morning", "workout", "week"])
+
+        var mine = Report(name: " Race check ", weekdays: [2, 5], minutes: 7 * 60 + 30, app: .chatgpt, question: "Am I ready?")
+        XCTAssertTrue(mine.isComplete)
+        XCTAssertTrue(mine.schedule.isEmpty, "Off")
+        mine.on = true
+        XCTAssertEqual(mine.schedule["\(mine.id).5"], DateComponents(hour: 7, minute: 30, weekday: 5))
+        XCTAssertEqual(mine.schedule.count, 2)
+        reports.save(mine)
+        reports.delete(Report.first[0])
+        var workout = Report.first[1]
+        workout.name = "Run review"
+        reports.save(workout)
+
+        let again = Reports(defaults: defaults)
+        XCTAssertEqual(again.all.map(\.title), ["Run review", "Your week", "Race check"])
+        XCTAssertEqual(again.report(for: "\(mine.id).2"), mine)
+        XCTAssertNil(again.report(for: "morning"))
+        again.delete(mine)
+
+        mine.weekdays = []
+        XCTAssertFalse(mine.isComplete)
+    }
 }

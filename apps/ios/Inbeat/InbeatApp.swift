@@ -7,7 +7,10 @@ struct InbeatApp: App {
     @Environment(\.scenePhase) private var phase
     @State private var model = AppModel.shared
 
-    init() { AppModel.shared.observe() }
+    init() {
+        AppModel.shared.observe()
+        Reports.shared.scheduleAll()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -28,7 +31,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
     @MainActor
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        Report(rawValue: response.notification.request.identifier)?.ask()
+        Reports.shared.report(for: response.notification.request.identifier)?.ask()
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         .banner

@@ -86,6 +86,7 @@ final class AppModel {
         Keychain.token = token
         self.token = token
         Kind.allCases.forEach(Health.shared.reset)
+        Reports.shared.scheduleAll()
         if setUp { Task { await sync() } }
     }
 
@@ -110,6 +111,7 @@ final class AppModel {
         // Consent was for that account on that server.
         askAgain()
         Kind.allCases.forEach(Health.shared.reset)
+        Reports.shared.scheduleAll() // Signed out, so none are left waiting.
     }
 
     // MARK: Sharing
@@ -179,7 +181,7 @@ final class AppModel {
                 }
             }
             guard token == api.token else { return }
-            await Report.synced(kinds)
+            await Reports.shared.synced(kinds)
             lastSync = .now
             defaults.set(lastSync, forKey: "lastSync")
             error = nil

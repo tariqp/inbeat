@@ -50,7 +50,7 @@ The server keeps a copy of what you share because agents ask when your phone is 
 
 ### Reports
 
-An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. The app notifies you when your night or a workout has synced, or once a week, and a tap opens Claude or ChatGPT with the question you wrote. Turn them on under **Reports**.
+An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. The app notifies you when your night or a workout has synced, or on the days you choose, and a tap opens Claude or ChatGPT with your question. Under **Reports** you can change the three you start with and add your own.
 
 To get a report without tapping, schedule a task in an agent that supports it. `get_overview` tells the agent whether last night has arrived (`last_night_ready`).
 
