@@ -4,12 +4,18 @@ struct ShareView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var kinds: Set<Kind> = []
-    @State private var send = true
+    @State private var send = false
     @State private var busy = false
     @State private var error: String?
 
     var body: some View {
         Page(title: "Choose what to share") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("What you turn on is copied from Apple Health to **\(model.server.host() ?? "your server")**\(model.usesOwnServer ? "" : ", run by the maker of inbeat"). Whoever runs the server can read it.")
+                Text("Agents you approve can read all of it. What they read goes to the company behind them, such as Anthropic or OpenAI.")
+            }
+            .font(.subheadline).foregroundStyle(Color.muted).padding(.horizontal, 4)
+            .accessibilityElement(children: .combine).accessibilityIdentifier("share_explanation")
             Card {
                 ForEach(Kind.allCases) { kind in
                     if kind != Kind.allCases.first { Line() }
@@ -24,7 +30,7 @@ struct ShareView: View {
                     .accessibilityIdentifier("share_send_workouts")
             }
             ErrorText(text: error, id: "share_error")
-            Button(model.setUp ? "Save" : "Allow in Apple Health") {
+            Button(model.setUp ? "Save" : "Agree and continue") {
                 busy = true
                 error = nil
                 Task {
@@ -36,10 +42,15 @@ struct ShareView: View {
                     busy = false
                 }
             }
-            .buttonStyle(MainButton()).disabled(busy)
+            .buttonStyle(MainButton()).disabled(busy || (!model.setUp && kinds.isEmpty && !send))
             .accessibilityIdentifier("share_save")
-            Text("Turning something off also deletes it from your server.")
-                .font(.footnote).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
+            Text("You can change this at any time. Turning something off also deletes it from the server.")
+                .font(.footnote).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            if !model.usesOwnServer {
+                Link("Privacy", destination: Server.privacy)
+                    .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("open_privacy")
+            }
         }
         .tint(.good)
         .onAppear { kinds = model.kinds; send = model.allowSend }

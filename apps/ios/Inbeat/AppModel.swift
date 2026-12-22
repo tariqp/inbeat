@@ -11,7 +11,7 @@ final class AppModel {
     private(set) var token: String?
     private(set) var kinds: Set<Kind>
     private(set) var setUp: Bool
-    private(set) var allowSend = true
+    private(set) var allowSend = false
     private(set) var agents: [API.Agent] = []
     private(set) var workouts: [PlannedWorkout] = []
     private(set) var lastSync: Date?
@@ -30,7 +30,8 @@ final class AppModel {
 
     private init() {
         server = defaults.string(forKey: "server").flatMap(Server.parse) ?? Server.cloud
-        kinds = defaults.stringArray(forKey: "kinds").map { Set($0.compactMap(Kind.init)) } ?? [.workout, .heartRate, .restingHeartRate, .hrv, .sleep, .steps, .activeEnergy]
+        // Nothing is shared until the user turns it on.
+        kinds = Set((defaults.stringArray(forKey: "kinds") ?? []).compactMap(Kind.init))
         setUp = defaults.bool(forKey: "setUp")
         lastSync = defaults.object(forKey: "lastSync") as? Date
         // The keychain outlives a deleted app; a fresh install starts signed out.
@@ -100,6 +101,10 @@ final class AppModel {
         workouts = []
         lastSync = nil
         setUp = false
+        // Consent was for that account on that server, so the next one starts with everything off.
+        kinds = []
+        allowSend = false
+        defaults.removeObject(forKey: "kinds")
         defaults.removeObject(forKey: "lastSync")
         defaults.set(false, forKey: "setUp")
         Kind.allCases.forEach(Health.shared.reset)
