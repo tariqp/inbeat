@@ -79,7 +79,7 @@ Set these under `environment`, then run `docker compose up -d` again.
 | --- | --- |
 | `PUBLIC_URL` | The address of the server, https, without a path. If you change it, connect the app and your agents again. |
 | `MAX_USERS` | How many accounts may be created. `0` = no limit |
-| `APPLE_APP_ID` | The bundle ID of the app that may sign in |
+| `APPLE_APP_ID` | The bundle ID of the app that may sign in with Apple |
 | `HEART_RATE_DAYS` | Days of detailed heart rate to keep, 90 by default. `0` = everything |
 | `DATABASE_URL` | Postgres instead of the SQLite file, see [below](#postgres) |
 | `APPLE_SERVICE_ID` | Optional: adds "Continue with Apple" to the page where you approve an agent. The code from the app works without it. |
@@ -93,24 +93,32 @@ You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and
 1. Run `xcodegen generate` in `apps/ios` and open `Inbeat.xcodeproj`.
 2. Under **Signing & Capabilities** choose your team and your own bundle ID, such as `com.example.inbeat`.
 3. Put the same ID in `.env` on the server as `APPLE_APP_ID=com.example.inbeat`, and run `docker compose up -d`.
-4. Run the app on your phone. Choose **Server › Your own server**, enter your address and sign in with Apple.
+4. Run the app on your phone.
 
 ### With a free Apple account
 
-Free accounts have no Sign in with Apple, so you make the session on the server instead:
+With the phone connected to the Mac:
 
 ```bash
-docker compose exec -e PUBLIC_URL=http://localhost:3000 server node src/dev-token.ts
+INBEAT_SERVER=https://health.example.com apps/ios/phone.sh <team ID> com.example.inbeat
 ```
 
-Then, on the Mac, with the phone connected:
+Apple lets such an app run for 7 days. After that, run `phone.sh` again.
 
-```bash
-INBEAT_SERVER=https://health.example.com INBEAT_TOKEN=<the token> \
-  apps/ios/phone.sh <team ID> com.example.inbeat
-```
+### Sign in
 
-The token opens your account, so treat it like a password. Apple lets such an app run for 7 days. After that, run `phone.sh` again.
+In the app choose your own server and enter its address. Then there are two ways:
+
+- **With a code,** which needs no Apple sign-in and no email. Make one on the server, and enter it in the app:
+
+  ```bash
+  docker compose exec server node src/invite.ts ana
+  ```
+
+  It works once, for 10 minutes. The name is only for you: the same name opens the same account again, for example on a new phone.
+- **With Apple,** if you built the app with a paid account. Leave the code empty.
+
+The two make separate accounts, so stay with one.
 
 ## 4. Connect an agent
 
@@ -165,5 +173,6 @@ SQLite is enough for one server. For several instances, set `DATABASE_URL=postgr
 | --- | --- |
 | No answer at `/health` | `docker compose logs`. Does the domain point at this machine, and are ports 80 and 443 open? |
 | "Apple sign-in could not be verified" | `APPLE_APP_ID` must be the app's bundle ID, and `PUBLIC_URL` the exact address entered in the app |
+| "That code is wrong or has expired" | Codes work once, for 10 minutes. Make a new one. |
 | "This server does not accept new accounts" | `MAX_USERS` is reached |
 | The agent cannot connect | The address must end in `/mcp` and be reachable from the internet, without a login page in front |
