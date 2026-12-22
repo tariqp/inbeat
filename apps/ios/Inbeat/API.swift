@@ -59,6 +59,7 @@ struct API {
 enum Server {
     /// The hosted server. Change this in a fork.
     static let cloud = URL(string: "https://api.inbeat.app")!
+    static let source = URL(string: "https://github.com/tariqp/inbeat")!
     /// About the hosted server; whoever runs another one answers for it.
     static let privacy = URL(string: "https://inbeat.app/privacy")!
 
