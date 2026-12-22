@@ -1,0 +1,76 @@
+/* The app's colours, see apps/ios/Inbeat/Views/Theme.swift. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f3f1, #0b0b0c);
+  --card: light-dark(#fff, #1d1d1e);
+  --inner: light-dark(#e6e5e1, #2c2c2e);
+  --line: light-dark(#dddcd7, #333335);
+  --ink: light-dark(#151515, #f5f5f3);
+  --on-ink: light-dark(#fff, #111);
+  --muted: light-dark(#62625f, #a9a9b0);
+  --easy: light-dark(#5f9fd8, #4da3ff);
+  --steady: light-dark(#2f9a5c, #30d158);
+  --hard: light-dark(#e9632b, #ff9f0a);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--page); color: var(--ink); font: 1.0625rem/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(100% - 40px, 1080px); margin-inline: auto; }
+section { padding-block: clamp(44px, 6vw, 72px); }
+
+h1, h2 { font-weight: 300; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); }
+h2 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); margin-bottom: 20px; }
+section p { max-width: 34em; color: var(--muted); text-wrap: pretty; }
+section p + p { margin-top: 14px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; }
+nav { display: flex; gap: 28px; }
+nav a { text-decoration: none; padding-block: 10px; }
+nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(40px, 6vw, 80px); align-items: center; padding-top: clamp(32px, 5vw, 64px); }
+.hero .lead { font-size: 1.2rem; margin-top: 24px; }
+section .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.button { padding: 13px 22px; border-radius: 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; text-decoration: none; }
+.button.quiet { background: none; color: var(--ink); border-color: var(--line); }
+.button:hover { opacity: .85; }
+section .note { font-size: .925rem; margin-top: 20px; }
+
+.chat { display: grid; gap: 12px; }
+.chat > * { max-width: 88%; padding: 14px 18px; border-radius: 20px; color: var(--ink); margin: 0; }
+.chat .you { justify-self: end; background: var(--inner); border-bottom-right-radius: 6px; }
+.chat .agent { background: var(--card); border-bottom-left-radius: 6px; }
+.chat small { display: block; color: var(--muted); font-size: .8125rem; margin-bottom: 4px; }
+.chat figcaption { padding: 4px 0; color: var(--muted); font-size: .8125rem; }
+.bars { display: flex; align-items: end; gap: 3px; height: 64px; margin-top: 16px; }
+.bars i { border-radius: 4px; flex: 1; }
+.bars .steady { flex: 3; height: 55%; background: var(--steady); }
+.bars .hard { height: 100%; flex: 1.2; background: var(--hard); }
+.bars .easy { height: 34%; background: var(--easy); }
+
+.feature { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 96px); align-items: center; }
+.flip > :first-child { order: 1; }
+/* The lower part of both screens is empty. */
+.phone { width: min(100%, 340px); aspect-ratio: 720 / 1330; justify-self: center; overflow: hidden; border: 1px solid var(--line); border-bottom: 0; border-radius: 44px 44px 0 0; mask-image: linear-gradient(#000 82%, transparent); }
+
+.own { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+.own > * { min-width: 0; }
+pre { background: var(--card); border-radius: 20px; padding: 24px; overflow-x: auto; font: .9rem/1.8 ui-monospace, 'SF Mono', Menlo, monospace; }
+
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(32px, 6vw, 80px); margin-top: 36px; }
+dl div { border-top: 1px solid var(--line); padding-block: 22px 30px; }
+dt { font-weight: 600; margin-bottom: 4px; }
+dd { color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var(--muted); font-size: .875rem; }
+
+@media (max-width: 800px) {
+  .hero, .feature, .own, dl { grid-template-columns: 1fr; }
+  .flip > :first-child { order: 0; }
+  .wide { display: none; }
+}
