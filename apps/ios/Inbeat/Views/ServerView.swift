@@ -9,7 +9,7 @@ struct ServerView: View {
     @State private var error: String?
     @State private var confirm = false
 
-    private var usesCode: Bool { !model.signedIn && !code.isEmpty }
+    private var usesCode: Bool { !model.signedIn }
 
     var body: some View {
         Page(title: "Your server") {
@@ -24,20 +24,20 @@ struct ServerView: View {
             }
             if !model.signedIn {
                 Card(title: "Sign-in code") {
-                    TextField("Optional", text: $code)
+                    TextField("ABCD-2345", text: $code)
                         .font(.body.monospaced()).textContentType(.oneTimeCode)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .frame(minHeight: 56)
                         .accessibilityLabel("Sign-in code").accessibilityIdentifier("server_code")
                 }
-                Text("Make one on your server to sign in without Apple. Leave it empty to use Apple.")
+                Text("Whoever runs the server makes it. The guide shows how.")
                     .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 4)
             }
             ErrorText(text: error, id: "server_error")
-            Button(busy ? "Checking…" : usesCode ? "Sign in" : model.signedIn ? "Save" : "Continue") {
+            Button(busy ? "Checking…" : usesCode ? "Sign in" : "Save") {
                 if model.signedIn && Server.parse(address) != model.server { confirm = true } else { save() }
             }
-            .buttonStyle(MainButton()).disabled(busy || address.isEmpty)
+            .buttonStyle(MainButton()).disabled(busy || address.isEmpty || (usesCode && code.isEmpty))
             .accessibilityIdentifier("server_save")
             Link("How to run a server", destination: Server.guide)
                 .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
@@ -56,6 +56,7 @@ struct ServerView: View {
             error = "Enter an https address, such as https://health.example.com. Plain http only works on your own network."
             return
         }
+        let signsIn = usesCode // Changing the server signs out, so this is decided first.
         busy = true
         error = nil
         Task {
@@ -65,7 +66,7 @@ struct ServerView: View {
                 return
             }
             do {
-                if usesCode { try await model.signIn(code: code) }
+                if signsIn { try await model.signIn(code: code) }
                 dismiss()
             } catch { self.error = error.localizedDescription }
         }
