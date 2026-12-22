@@ -60,8 +60,9 @@ To get a report without tapping, schedule a task in an agent that supports it. `
 | --- | --- |
 | `get_overview` | What is shared, and how fresh it is |
 | `get_workouts` | Completed workouts |
+| `get_workout` | One workout from start to end: heart rate and, for runs, pace, power and cadence |
 | `get_sleep` | Nights, by stage |
-| `get_metric` | Heart rate, resting heart rate, HRV, VO₂ max, weight, steps, active energy |
+| `get_metric` | Heart rate, resting heart rate, HRV, heart rate recovery, respiratory rate, wrist temperature, blood oxygen, VO₂ max, weight, body fat, steps, distance, flights climbed, active energy, exercise time, time in daylight |
 | `send_workout` | Send a structured workout to the watch |
 | `get_sent_workouts`, `cancel_workout` | See and take back what was sent |
 

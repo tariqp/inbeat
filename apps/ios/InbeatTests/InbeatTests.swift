@@ -1,4 +1,5 @@
 import WorkoutKit
+import HealthKit
 import XCTest
 @testable import Inbeat
 
@@ -126,5 +127,26 @@ final class InbeatTests: XCTestCase {
 
         mine.weekdays = []
         XCTAssertFalse(mine.isComplete)
+    }
+
+    func testEveryKindIsOnTheSharingPageOnce() {
+        XCTAssertEqual(Kind.groups.flatMap(\.kinds).map(\.rawValue).sorted(), Kind.allCases.map(\.rawValue).sorted())
+        XCTAssertEqual(Kind.bloodOxygen.value(of: HKQuantity(unit: .percent(), doubleValue: 0.97)), 97, accuracy: 0.001)
+        for kind in Kind.allCases { if let type = kind.type as? HKQuantityType { XCTAssertTrue(type.is(compatibleWith: kind.unit), kind.rawValue) } }
+    }
+
+    func testTheCourseOfARun() {
+        let start = Date(timeIntervalSince1970: 0)
+        func piece(_ from: Double, _ to: Double, _ value: Double) -> WorkoutCourse.Piece { .init(start: start + from, end: start + to, value: value) }
+        let course = WorkoutCourse(start: start, end: start + 45)
+        XCTAssertEqual(course.step, 15)
+        // 4 m/s for half a minute, handed over as one piece, then standing.
+        XCTAssertEqual(course.pace([piece(0, 30, 120)]), [250, 250, nil])
+        XCTAssertEqual(course.perMinute([piece(0, 15, 45)]), [180, nil, nil])
+        XCTAssertEqual(course.average([piece(1, 1, 200), piece(2, 2, 300), piece(44, 44, 100), piece(45, 45, 9)]), [250, nil, 100])
+        XCTAssertEqual(WorkoutCourse(start: start, end: start + 4 * 3600).step, 30)
+
+        let pause = DateInterval(start: start + 300, end: start + 360)
+        XCTAssertEqual(WorkoutCourse.kilometers([piece(0, 300, 1000), piece(360, 660, 1200)], pauses: [pause]), [300, 250])
     }
 }

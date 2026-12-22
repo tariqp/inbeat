@@ -18,6 +18,7 @@ struct Consent: Encodable {
     struct Words {
         let destination: String
         let agents = "Agents you approve can read all of it. What they read goes to the company behind them, such as Anthropic or OpenAI."
+        let workouts = "With effort, pace, power and cadence"
         let send = "Send workouts to Apple Watch"
         let sendDetail = "Agents can add workouts to your watch"
         let change = "You can change this at any time. Turning something off also deletes it from the server."
@@ -27,6 +28,6 @@ struct Consent: Encodable {
             destination = "What you turn on is copied from Apple Health to \(server.host() ?? "your server")\(runBy). Whoever runs the server can read it."
         }
 
-        var all: String { [destination, agents, "\(send): \(sendDetail)", change].joined(separator: "\n") }
+        var all: String { [destination, agents, "\(Kind.workout.title): \(workouts)", "\(send): \(sendDetail)", change].joined(separator: "\n") }
     }
 }
