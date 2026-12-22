@@ -113,6 +113,9 @@ struct AccountView: View {
                     .font(.footnote).foregroundStyle(Color.muted).underline().frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityIdentifier("open_privacy")
             }
+            Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
+                .font(.footnote).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("app_version")
         }
         .confirmationDialog("Delete everything on \(model.server.host() ?? "the server")?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete account and data", role: .destructive) {
