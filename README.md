@@ -74,7 +74,7 @@ cp apps/server/.env.example apps/server/.env   # set PUBLIC_URL
 docker compose up -d                 # listens on 127.0.0.1:3000
 ```
 
-In the app choose **Server › Your own server**, enter the address and sign in with Apple. Apple sign-in needs no setup on your side; Google is optional, see [`apps/server/.env.example`](apps/server/.env.example). `MAX_USERS=1` keeps the server to yourself.
+In the app choose **Server › Your own server**, enter the address and sign in with Apple. It needs no setup on your side, and you can hide your email address. `MAX_USERS=1` keeps the server to yourself.
 
 Everything is in one SQLite file in the `data` volume. To back it up while running, use `sqlite3 inbeat.db ".backup copy.db"`.
 

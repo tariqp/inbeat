@@ -2,15 +2,16 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import type { JWTVerifyGetKey } from 'jose';
 import project from '../../../package.json' with { type: 'json' };
 import { createApi } from './api.ts';
 import { createAuth, SCOPES } from './auth.ts';
 import type { Config } from './config.ts';
-import { type Keys, remoteKeys } from './identity.ts';
+import { appleKeys } from './identity.ts';
 import { createMcp } from './mcp.ts';
 import type { Store } from './store.ts';
 
-export function createApp(config: Config, store: Store, keys: Keys = remoteKeys()) {
+export function createApp(config: Config, store: Store, keys: JWTVerifyGetKey = appleKeys()) {
   const app = express();
   app.disable('x-powered-by');
   // With an https address there is a proxy in front, as this server speaks plain http.

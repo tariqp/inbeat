@@ -15,8 +15,6 @@ final class InbeatTests: XCTestCase {
     func testNonceMatchesTheServer() {
         // Same as nonceFor in server/src/identity.ts.
         XCTAssertEqual(Crypto.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-        // RFC 7636, appendix B.
-        XCTAssertEqual(Crypto.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
     }
 
     func testIntervalsBecomeAWatchWorkout() throws {

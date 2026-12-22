@@ -34,10 +34,10 @@ before(async () => {
       .setIssuer(c.iss).setAudience(c.aud).setSubject(c.sub).setIssuedAt().setExpirationTime('5m').sign(privateKey);
   http = createServer().listen(0);
   base = `http://localhost:${(http.address() as AddressInfo).port}`;
-  config = { publicUrl: base, port: 0, database: '', appleAppId: 'app.test', googleClientId: 'google-id', maxUsers: 3, heartRateDays: 90 };
+  config = { publicUrl: base, port: 0, database: '', appleAppId: 'app.test', appleServiceId: 'web.test', maxUsers: 3, heartRateDays: 90 };
   db = await openDb(await testDatabase(), SCHEMA);
   store = new Store(db);
-  http.on('request', createApp(config, store, { apple: jwks, google: jwks }));
+  http.on('request', createApp(config, store, jwks));
 });
 after(async () => {
   http.close();
@@ -217,22 +217,21 @@ test('sign-ins for another server, app or browser are refused', async () => {
   assert.equal((await browser()('/login/decide', { r, allow: '1' })).status, 400);
 });
 
-test('Google sign-in: opens the app, but never makes an account from an agent page', async () => {
-  const google = async (visit: ReturnType<typeof browser>, page: string, sub: string) => {
+test('Apple on the agent page finds an account, but never makes one', async () => {
+  const apple = async (visit: ReturnType<typeof browser>, page: string, sub: string) => {
     const r = new URL(page, base).searchParams.get('r')!;
-    const to = new URL((await visit(`/login/start/google?r=${r}`)).headers.get('location')!);
-    const id_token = await sign({ iss: 'https://accounts.google.com', aud: 'google-id', sub, nonce: to.searchParams.get('nonce')! });
-    return visit('/login/callback/google', { state: to.searchParams.get('state')!, id_token });
+    const to = new URL((await visit(`/login/start/apple?r=${r}`)).headers.get('location')!);
+    const id_token = await sign({ iss: APPLE, aud: 'web.test', sub, nonce: to.searchParams.get('nonce')! });
+    return visit('/login/callback/apple', { state: to.searchParams.get('state')!, id_token });
   };
   const stranger = browser();
-  assert.match(await (await google(stranger, (await startAgent(stranger)).page, 'cat')).text(), /No inbeat account/);
+  assert.match(await (await apple(stranger, (await startAgent(stranger)).page, 'cat')).text(), /No inbeat account/);
 
+  assert.equal((await appSignIn('cat')).status, 200);
   const visit = browser();
-  const page = (await visit(`/login/app?code_challenge=${s256(VERIFIER)}`)).headers.get('location')!;
-  const back = (await google(visit, page, 'cat')).headers.get('location')!;
-  assert.match(back, /^inbeat:\/\/signed-in\?code=/);
-  const code = new URL(back).searchParams.get('code')!;
-  assert.ok(await tokenOf(await post('/api/auth/code', { code, code_verifier: VERIFIER })));
+  const { page } = await startAgent(visit);
+  assert.equal((await apple(visit, page, 'cat')).status, 303);
+  assert.match(await (await visit(page)).text(), /Read your Health data/);
 
   assert.equal((await appSignIn('one-too-many')).status, 403, 'MAX_USERS');
   assert.equal((await appSignIn('ana')).status, 200);

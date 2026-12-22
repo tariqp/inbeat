@@ -20,8 +20,6 @@ final class AppModel {
 
     private let defaults = UserDefaults.standard
     private var syncAgain = false
-    private var webSession: ASWebAuthenticationSession?
-    private let webContext = WebContext()
 
     var api: API { API(server: server, token: token) }
     var signedIn: Bool { token != nil }
@@ -74,24 +72,6 @@ final class AppModel {
             throw APIError(status: 0, message: "Apple did not return a sign-in.")
         }
         let answer: API.Token = try await api.post("auth/apple", ["identity_token": identity, "challenge": challenge])
-        finishSignIn(answer.token)
-    }
-
-    func signInWithGoogle() async throws {
-        let verifier = Crypto.verifier()
-        let page = server.appending(path: "login/app").appending(queryItems: [URLQueryItem(name: "code_challenge", value: Crypto.challenge(verifier))])
-        let back: URL = try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(url: page, callbackURLScheme: "inbeat") { url, error in
-                if let url { continuation.resume(returning: url) } else { continuation.resume(throwing: error ?? CancellationError()) }
-            }
-            session.presentationContextProvider = webContext
-            webSession = session
-            session.start()
-        }
-        guard let code = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value else {
-            throw APIError(status: 0, message: "Google sign-in did not finish.")
-        }
-        let answer: API.Token = try await api.post("auth/code", ["code": code, "code_verifier": verifier])
         finishSignIn(answer.token)
     }
 
@@ -211,8 +191,3 @@ final class AppModel {
     }
 }
 
-private final class WebContext: NSObject, ASWebAuthenticationPresentationContextProviding {
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
-    }
-}

@@ -4,7 +4,6 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    @State private var google = false
     @State private var nonce: (challenge: String, nonce: String)?
     @State private var busy = false
     @State private var error: String?
@@ -36,11 +35,6 @@ struct WelcomeView: View {
                 .disabled(nonce == nil || busy)
                 .opacity(nonce == nil ? 0.4 : 1)
                 .accessibilityIdentifier("sign_in_apple")
-                if google {
-                    Button("Continue with Google") { run { try await model.signInWithGoogle() } }
-                        .buttonStyle(MainButton(filled: false)).disabled(busy)
-                        .accessibilityIdentifier("sign_in_google")
-                }
                 ErrorText(text: error, id: "sign_in_error")
             }
             NavigationLink { ServerView() } label: {
@@ -70,12 +64,9 @@ struct WelcomeView: View {
     /// Apple's button needs the nonce before it is tapped.
     private func prepare() async {
         nonce = nil
-        google = false
         error = nil
         do {
             nonce = try await model.appleNonce()
-            let info: API.Info = try await model.api.get("info")
-            google = info.google
         } catch is CancellationError {
         } catch {
             self.error = "\(model.server.host() ?? "The server") cannot be reached. \(error.localizedDescription)"
@@ -97,10 +88,9 @@ struct WelcomeView: View {
         error = nil
         Task {
             do { try await work() } catch {
-                let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
                 let text = error.localizedDescription
                 await prepare() // A challenge works once.
-                if !cancelled { self.error = text }
+                self.error = text
             }
             busy = false
         }

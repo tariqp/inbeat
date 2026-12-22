@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { createPairCode } from './auth.ts';
 import type { Config } from './config.ts';
-import { type Keys, verifyIdentity } from './identity.ts';
+import type { JWTVerifyGetKey } from 'jose';
+import { verifyIdentity } from './identity.ts';
 import { KINDS } from './kinds.ts';
 import type { Store } from './store.ts';
 import { isTimeZone } from './time.ts';
@@ -42,7 +42,7 @@ const syncSchema = z.object({
 });
 
 /** The API the iPhone app uses. */
-export function createApi(config: Config, store: Store, keys: Keys) {
+export function createApi(config: Config, store: Store, keys: JWTVerifyGetKey) {
   const api = express.Router();
   api.use(express.json({ limit: '4mb' }));
   api.use((_req, res, next) => {
@@ -52,7 +52,7 @@ export function createApi(config: Config, store: Store, keys: Keys) {
   const strict = rateLimit({ windowMs: 10 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
   api.get('/info', (_req, res) => {
-    res.json({ name: 'inbeat', url: config.publicUrl, mcp_url: `${config.publicUrl}/mcp`, google: !!config.googleClientId });
+    res.json({ name: 'inbeat', url: config.publicUrl, mcp_url: `${config.publicUrl}/mcp` });
   });
 
   api.post('/auth/challenge', strict, async (_req, res) => {
@@ -64,21 +64,13 @@ export function createApi(config: Config, store: Store, keys: Keys) {
     if (!(await store.takePending('challenge', body.challenge))) return void fail(res, 401, 'Sign-in expired. Try again.');
     let who;
     try {
-      who = await verifyIdentity(config, keys, 'apple', config.appleAppId, body.identity_token, body.challenge);
+      who = await verifyIdentity(config, keys, config.appleAppId, body.identity_token, body.challenge);
     } catch {
       return void fail(res, 401, 'Apple sign-in could not be verified.');
     }
     const user = await store.signIn(who, config.maxUsers);
     if (!user) return void fail(res, 403, 'This server does not accept new accounts.');
     res.json({ token: await store.createAppSession(user.id) });
-  });
-
-  api.post('/auth/code', strict, async (req, res) => {
-    const body = z.object({ code: z.string(), code_verifier: z.string() }).parse(req.body);
-    const grant = await store.takePending<{ userId: string; codeChallenge: string }>('app-code', body.code);
-    const challenge = createHash('sha256').update(body.code_verifier).digest('base64url');
-    if (!grant || grant.codeChallenge !== challenge) return void fail(res, 401, 'Sign-in expired. Try again.');
-    res.json({ token: await store.createAppSession(grant.userId) });
   });
 
   // ---- Everything below needs the app's token ----

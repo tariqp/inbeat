@@ -21,19 +21,15 @@ ${body}</main></body></html>`;
 
 export const messagePage = (title: string, text: string) => page(title, `<h1 data-testid="message_title">${esc(title)}</h1><p data-testid="message_text">${esc(text)}</p>`);
 
-export function signInPage(o: { request: string; agent?: string; apple: boolean; google: boolean; error?: string }) {
+export function signInPage(o: { request: string; agent: string; apple: boolean; error?: string }) {
   const r = encodeURIComponent(o.request);
-  const code = o.agent
-    ? `<form method="post" action="/login/code"><input type="hidden" name="r" value="${esc(o.request)}">
+  const code = `<form method="post" action="/login/code"><input type="hidden" name="r" value="${esc(o.request)}">
 <label for="code">Code from the inbeat app</label>
 <input class="code" id="code" data-testid="connect_code" name="code" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required autofocus>
-<button class="b" data-testid="connect_code_submit">Continue</button></form><p>In the app: Connect an agent › Show code.</p>`
-    : '';
-  const buttons =
-    (o.apple ? `<a class="b o" data-testid="sign_in_apple" href="/login/start/apple?r=${r}">Continue with Apple</a>` : '') +
-    (o.google ? `<a class="b o" data-testid="sign_in_google" href="/login/start/google?r=${r}">Continue with Google</a>` : '');
-  return page('Sign in to inbeat', `<h1 data-testid="sign_in_title">${o.agent ? `Connect ${esc(o.agent)}` : 'Sign in to inbeat'}</h1>
-${o.error ? `<p class="err" data-testid="sign_in_error" role="alert">${esc(o.error)}</p>` : ''}${code}${buttons}`);
+<button class="b" data-testid="connect_code_submit">Continue</button></form><p>In the app: Connect an agent › Show code.</p>`;
+  const button = o.apple ? `<a class="b o" data-testid="sign_in_apple" href="/login/start/apple?r=${r}">Continue with Apple</a>` : '';
+  return page(`Connect ${o.agent}`, `<h1 data-testid="sign_in_title">Connect ${esc(o.agent)}</h1>
+${o.error ? `<p class="err" data-testid="sign_in_error" role="alert">${esc(o.error)}</p>` : ''}${code}${button}`);
 }
 
 export const consentPage = (o: { request: string; agent: string; returnsTo: string; canSend: boolean }) =>

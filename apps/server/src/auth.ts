@@ -4,15 +4,15 @@ import { rateLimit } from 'express-rate-limit';
 import { InvalidGrantError, InvalidScopeError, InvalidTargetError, InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import type { AuthorizationParams, OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
+import type { JWTVerifyGetKey } from 'jose';
 import type { Config } from './config.ts';
-import { type Keys, type Provider, signInUrl, verifyIdentity, webClientId } from './identity.ts';
+import { signInUrl, verifyIdentity } from './identity.ts';
 import { consentPage, messagePage, signInPage } from './pages.ts';
 import { secret, sha256, type Store } from './store.ts';
 
 export const SCOPES = ['health:read', 'workouts:send'];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-export const APP_CALLBACK = 'inbeat://signed-in';
 
 /** A sign-in in progress, tied by cookie to the browser that started it. */
 interface LoginRequest {
@@ -20,8 +20,7 @@ interface LoginRequest {
   challenge: string; // for the ID token nonce
   userId?: string;
   attempts?: number;
-  agent?: { clientId: string; name: string; redirectUri: string; codeChallenge: string; state?: string; scopes: string[] };
-  app?: { codeChallenge: string };
+  agent: { clientId: string; name: string; redirectUri: string; codeChallenge: string; state?: string; scopes: string[] };
 }
 interface Grant {
   userId: string;
@@ -32,13 +31,13 @@ interface Grant {
   scopes: string[];
 }
 
-export function createAuth(config: Config, store: Store, keys: Keys) {
+export function createAuth(config: Config, store: Store, keys: JWTVerifyGetKey) {
   const secure = config.publicUrl.startsWith('https:');
   const resource = `${config.publicUrl}/mcp`;
 
-  async function startLogin(req: Request, res: Response, login: Pick<LoginRequest, 'agent' | 'app'>) {
+  async function startLogin(req: Request, res: Response, login: Pick<LoginRequest, 'agent'>) {
     const browser = readCookie(req) ?? secret();
-    // Apple and Google return with a cross-site POST, which only carries SameSite=None cookies.
+    // Apple returns with a cross-site POST, which only carries SameSite=None cookies.
     res.cookie('inbeat_login', browser, { httpOnly: true, secure, sameSite: secure ? 'none' : 'lax', maxAge: HOUR, path: '/login' });
     const id = await store.putPending('login', { ...login, browser: sha256(browser), challenge: secret() }, 15 * MINUTE);
     res.redirect(303, `/login?r=${id}`);
@@ -147,25 +146,15 @@ export function createAuth(config: Config, store: Store, keys: Keys) {
   const save = (id: string, login: LoginRequest) => store.putPending('login', login, 15 * MINUTE, id);
   const showSignIn = (res: Response, id: string, login: LoginRequest, error?: string) =>
     res.status(error ? 400 : 200).send(
-      signInPage({ request: id, agent: login.agent?.name, apple: !!config.appleServiceId, google: !!config.googleClientId, error }),
+      signInPage({ request: id, agent: login.agent.name, apple: !!config.appleServiceId, error }),
     );
-
-  /** The iPhone app opens this for Google; Apple sign-in happens natively in the app. */
-  pages.get('/app', strict, async (req, res) => {
-    const codeChallenge = req.query.code_challenge;
-    if (typeof codeChallenge !== 'string' || !/^[\w-]{43}$/.test(codeChallenge)) {
-      res.status(400).send(messagePage('Something is missing', 'Start the sign-in from the inbeat app.'));
-      return;
-    }
-    await startLogin(req, res, { app: { codeChallenge } });
-  });
 
   pages.get('/', async (req, res) => {
     const current = await currentLogin(req, res, req.query.r);
     if (!current) return;
     const { id, login } = current;
     const user = login.userId && (await store.user(login.userId));
-    if (!user || !login.agent) return void showSignIn(res, id, login);
+    if (!user) return void showSignIn(res, id, login);
     res.send(
       consentPage({
         request: id,
@@ -176,34 +165,24 @@ export function createAuth(config: Config, store: Store, keys: Keys) {
     );
   });
 
-  pages.get('/start/:provider', strict, async (req, res) => {
+  pages.get('/start/apple', strict, async (req, res) => {
     const current = await currentLogin(req, res, req.query.r);
     if (!current) return;
-    const provider = req.params.provider as Provider;
-    if (!['apple', 'google'].includes(provider) || !webClientId(config, provider)) return void res.sendStatus(404);
-    res.redirect(303, signInUrl(config, provider, current.id, current.login.challenge));
+    if (!config.appleServiceId) return void res.sendStatus(404);
+    res.redirect(303, signInUrl(config, current.id, current.login.challenge));
   });
 
-  pages.post('/callback/:provider', strict, async (req, res) => {
+  pages.post('/callback/apple', strict, async (req, res) => {
     const current = await currentLogin(req, res, req.body?.state);
     if (!current) return;
     const { id, login } = current;
-    const provider = req.params.provider as Provider;
-    const audience = ['apple', 'google'].includes(provider) ? webClientId(config, provider) : undefined;
-    if (!audience) return void res.sendStatus(404);
+    if (!config.appleServiceId) return void res.sendStatus(404);
     if (typeof req.body.id_token !== 'string') return void showSignIn(res, id, login, 'Sign-in was cancelled.');
     let who;
     try {
-      who = await verifyIdentity(config, keys, provider, audience, req.body.id_token, login.challenge);
+      who = await verifyIdentity(config, keys, config.appleServiceId, req.body.id_token, login.challenge);
     } catch {
       return void showSignIn(res, id, login, 'Sign-in did not work. Try again.');
-    }
-    if (login.app) {
-      const user = await store.signIn(who, config.maxUsers);
-      if (!user) return void showSignIn(res, id, login, 'This server does not accept new accounts.');
-      await store.takePending('login', id);
-      const code = await store.putPending('app-code', { userId: user.id, codeChallenge: login.app.codeChallenge }, 2 * MINUTE);
-      return void res.redirect(303, `${APP_CALLBACK}?code=${code}`);
     }
     // Accounts are created in the app only, so nobody approves an agent for a new, empty account.
     const user = await store.findUser(who.provider, who.subject);
@@ -216,7 +195,6 @@ export function createAuth(config: Config, store: Store, keys: Keys) {
     const current = await currentLogin(req, res, req.body?.r);
     if (!current) return;
     const { id, login } = current;
-    if (!login.agent) return void res.sendStatus(400);
     if ((login.attempts ?? 0) >= 5) {
       await store.takePending('login', id);
       return void res.status(400).send(messagePage('Too many tries', 'Start again from your agent.'));
@@ -235,7 +213,7 @@ export function createAuth(config: Config, store: Store, keys: Keys) {
     const current = await currentLogin(req, res, req.body?.r);
     if (!current) return;
     const { id, login } = current;
-    if (!login.agent || !login.userId || !(await store.user(login.userId))) return void res.sendStatus(400);
+    if (!login.userId || !(await store.user(login.userId))) return void res.sendStatus(400);
     await store.takePending('login', id);
     const { state, ...agent } = login.agent;
     const back = new URL(agent.redirectUri);

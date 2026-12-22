@@ -13,7 +13,7 @@ struct API {
     let server: URL
     var token: String?
 
-    struct Info: Decodable { let name: String; let google: Bool }
+    struct Info: Decodable { let name: String }
     struct Me: Decodable { let email: String?; let allowSend: Bool; let syncedAt: Double? }
     struct Agent: Decodable, Identifiable {
         let id: String
@@ -91,12 +91,6 @@ enum Crypto {
     static func sha256Hex(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
-    static func base64url(_ data: some DataProtocol) -> String {
-        Data(data).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-    }
-    static func verifier() -> String { base64url(SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }) }
-    static func challenge(_ verifier: String) -> String { base64url(Data(SHA256.hash(data: Data(verifier.utf8)))) }
 }
 
 /// Keeps the session token. Readable after the first unlock, so background sync works.

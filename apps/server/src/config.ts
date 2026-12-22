@@ -5,7 +5,6 @@ export interface Config {
   database: string;
   appleAppId: string;
   appleServiceId?: string;
-  googleClientId?: string;
   maxUsers: number;
   heartRateDays: number;
 }
@@ -26,7 +25,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     database: env.DATABASE_URL || env.DB_PATH || 'data/inbeat.db',
     appleAppId: env.APPLE_APP_ID || 'com.tarikpelko.inbeat',
     appleServiceId: env.APPLE_SERVICE_ID || undefined,
-    googleClientId: env.GOOGLE_CLIENT_ID || undefined,
     maxUsers,
     heartRateDays,
   };
