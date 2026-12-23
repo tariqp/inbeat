@@ -30,6 +30,9 @@ struct SettingsView: View {
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
                 .font(.footnote).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("app_version")
+            Text("Created by Tarik Pelko")
+                .font(.footnote).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("app_author")
         }
         .confirmationDialog("Delete everything on \(model.serverName)?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete account and data", role: .destructive) {
