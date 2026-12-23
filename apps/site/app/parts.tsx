@@ -23,6 +23,7 @@ export function Footer() {
   return (
     <footer className="wrap">
       <p>inbeat is an independent project. Apple Health and Apple Watch are trademarks of Apple Inc. inbeat does not give medical advice.</p>
+      <p data-testid="footer_author">Created by Tarik Pelko</p>
       <p><a href="/privacy" data-testid="footer_privacy">Privacy</a></p>
     </footer>
   );
