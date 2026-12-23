@@ -15,7 +15,9 @@ inbeat is a small open-source bridge between Apple Health and the AI agent you a
 
 That is the whole product. inbeat has no coach, no scores and no dashboards of its own. Your agent does the thinking; inbeat gives it access.
 
-> **Status: early development.** The server and the iPhone app work together, but there is no App Store release yet.
+**[Get inbeat on the App Store](https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113)**, then [run your server](#run-your-server) or use one that someone hosts for you. Just enter its URL in the app.
+
+> **Status: early development.** Expect things to change between versions.
 
 ## What it is for
 
@@ -68,7 +70,11 @@ To get a report without tapping, schedule a task in an agent that supports it. `
 
 ## Run your server
 
-inbeat has no hosted service. The app asks for the address of your server, and your data goes there and nowhere else until you approve an agent. You need Docker and a domain. **[The self-hosting guide](docs/self-hosting.md)** goes through all of it: https, the iPhone app, settings, backups and updates.
+inbeat has no hosted service of its own. The app asks for the address of a server, and your data goes there and nowhere else until you approve an agent.
+
+The app works with any hosted inbeat server: enter its URL and the sign-in code you get from whoever runs it. They can read the data you share, so choose someone you trust.
+
+To run your own, you need Docker and a domain. **[The self-hosting guide](docs/self-hosting.md)** goes through all of it: https, the iPhone app, settings, backups and updates.
 
 The server keeps everything in one SQLite file. For many users or several instances it can use Postgres instead.
 

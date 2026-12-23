@@ -2,11 +2,13 @@
 
 inbeat has no hosted service: the app always talks to a server you choose. Your Health data goes from your phone to that machine, and to the agents you approve. It takes one container and one domain.
 
+If someone already hosts an inbeat server for you, you do not need this guide: install the [app](https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113), tap **Enter your server**, and type its URL and the code they give you.
+
 ## What you need
 
 - A machine that is always on, with [Docker](https://docs.docker.com/engine/install/). The image runs on Intel/AMD and ARM, so a small VPS or a Raspberry Pi with a 64-bit system will do.
 - A domain or subdomain, such as `health.example.com`. Agents such as Claude and ChatGPT connect from their own servers, so the address must be reachable from the internet over https.
-- The iPhone app. It is not in the App Store yet, so for now you [build it yourself](#3-put-the-app-on-your-iphone) on a Mac.
+- The iPhone app, from the [App Store](https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113). It needs iOS 17 or later.
 
 ## 1. Start the server
 
@@ -95,15 +97,19 @@ Set these under `environment`, then run `docker compose up -d` again.
 
 ## 3. Put the app on your iPhone
 
+Install [inbeat from the App Store](https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113), then [sign in](#sign-in).
+
+### Or build it yourself
+
 You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and a copy of this repository.
 
-### With a paid Apple Developer account
+#### With a paid Apple Developer account
 
 1. Run `xcodegen generate` in `apps/ios` and open `Inbeat.xcodeproj`.
 2. Under **Signing & Capabilities** choose your team and your own bundle ID, such as `com.example.inbeat`.
 3. Run the app on your phone.
 
-### With a free Apple account
+#### With a free Apple account
 
 With the phone connected to the Mac:
 
