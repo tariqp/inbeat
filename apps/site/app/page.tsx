@@ -1,4 +1,4 @@
-import { Footer, GitHub, SOURCE, Themed } from './parts';
+import { Agents, Footer, GitHub, SOURCE, Themed } from './parts';
 
 const APP_STORE = 'https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113';
 const GUIDE = `${SOURCE}/blob/main/docs/self-hosting.md`;
@@ -43,6 +43,8 @@ export default function Home() {
           </figure>
         </section>
 
+        <Agents />
+
         <section className="wrap feature">
           <div>
             <h2>From chat to wrist</h2>
@@ -55,7 +57,7 @@ export default function Home() {
         <section className="wrap feature flip">
           <div>
             <h2>A morning report, your way</h2>
-            <p>When your night has synced, inbeat tells you. Tap the notification and your question opens in Claude or ChatGPT.</p>
+            <p>When your night has synced, inbeat tells you. Tap the notification and your question opens in Claude, ChatGPT, Vibe, Perplexity or Grok.</p>
             <p>You write the question once. Ask for one line, a full comparison with last month, or whether today should be a rest day.</p>
           </div>
           <div className="phone"><Themed name="report" type="jpg" alt="The morning report screen, with a choice of agent and a question to edit" width={720} height={1565} /></div>

@@ -16,7 +16,7 @@ export default function Privacy() {
       <main className="wrap text">
         <section>
           <h1>Privacy</h1>
-          <p>Last changed on 22 December 2026.</p>
+          <p>Last changed on 24 December 2026.</p>
           <p>The inbeat app sends the Apple Health data you choose to one place: the server whose address you enter. We do not run a server for the public, so we do not receive your Health data. There is no advertising, no analytics, no selling and no training of AI models.</p>
 
           <h2>Who is responsible</h2>
@@ -33,7 +33,7 @@ export default function Privacy() {
           <p>The server also keeps the name of each agent you approve, what it may do and what it last did, and the workouts agents send you. The questions you write for reports stay on your phone until you open them in your agent.</p>
 
           <h2>Agents you approve</h2>
-          <p>What an agent reads goes to the company behind it, such as Anthropic for Claude or OpenAI for ChatGPT, and their privacy terms apply from there. Removing the agent in inbeat stops new access. It does not delete what the agent has already read.</p>
+          <p>What an agent reads goes to the company behind it, such as Anthropic for Claude, OpenAI for ChatGPT, Mistral AI for Vibe or xAI for Grok, and their privacy terms apply from there. Removing the agent in inbeat stops new access. It does not delete what the agent has already read.</p>
 
           <h2>Taking it back</h2>
           <ul>

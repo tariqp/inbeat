@@ -90,6 +90,25 @@ final class InbeatTests: XCTestCase {
     func testPromptGoesIntoTheLink() {
         let url = AgentApp.claude.link(asking: "How did I sleep? 7 & 8 + more")
         XCTAssertEqual(url.absoluteString, "https://claude.ai/new?q=How%20did%20I%20sleep?%207%20%26%208%20%2B%20more")
+        XCTAssertEqual(AgentApp.allCases.map { $0.link(asking: "a b").absoluteString }, [
+            "https://claude.ai/new?q=a%20b", "https://chatgpt.com/?q=a%20b", "https://chat.mistral.ai/chat?q=a%20b",
+            "https://www.perplexity.ai/search?q=a%20b", "https://grok.com/?q=a%20b",
+        ])
+    }
+
+    func testAKnownAgentHasItsNameAndLogo() {
+        func agent(_ brand: String?) -> API.Agent {
+            .init(id: "1", name: "mistral-mcp-client", brand: brand, canSend: false, lastAction: nil, lastUsedAt: nil)
+        }
+        XCTAssertEqual(agent("mistral").title, "Vibe")
+        for brand in [nil, "new"] {
+            XCTAssertEqual(agent(brand).title, "mistral-mcp-client")
+            XCTAssertNil(agent(brand).logo)
+        }
+        for app in AgentApp.allCases {
+            XCTAssertEqual(agent(app.rawValue).title, app.name)
+            XCTAssertNotNil(UIImage(named: app.logo), app.rawValue)
+        }
     }
 
     func testAWorkoutIsToldOnce() {
@@ -106,7 +125,7 @@ final class InbeatTests: XCTestCase {
         let reports = Reports(defaults: defaults)
         XCTAssertEqual(reports.all.map(\.id), ["morning", "workout", "week"])
 
-        var mine = Report(name: " Race check ", weekdays: [2, 5], minutes: 7 * 60 + 30, app: .chatgpt, question: "Am I ready?")
+        var mine = Report(name: " Race check ", weekdays: [2, 5], minutes: 7 * 60 + 30, app: .mistral, question: "Am I ready?")
         XCTAssertTrue(mine.isComplete)
         XCTAssertTrue(mine.schedule.isEmpty, "Off")
         mine.on = true
