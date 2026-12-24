@@ -94,6 +94,38 @@ The server keeps everything in one SQLite file. For many users or several instan
 - Data is not encrypted inside the database, so whoever runs the server can read it.
 - What an agent reads goes to the company behind that agent.
 
+## Run the tests
+
+For the server and the website you need Node 24. From the repository root:
+
+```bash
+npm ci
+npm run check   # types, server tests on SQLite, website build
+```
+
+The server tests alone:
+
+```bash
+npx nx test inbeat-server
+```
+
+The same tests on Postgres, which needs Docker:
+
+```bash
+docker run -d --rm --name inbeat-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+until docker exec inbeat-pg pg_isready -h 127.0.0.1; do sleep 1; done
+TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx nx test inbeat-server
+docker stop inbeat-pg
+```
+
+The iPhone app's tests need Xcode with an iPhone 17 simulator, and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+cd apps/ios
+xcodegen generate
+xcodebuild test -project Inbeat.xcodeproj -scheme Inbeat -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_IDENTITY=-
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). inbeat stays small on purpose: ideas that make agents better at reading or sending are welcome, scores and dashboards are not.
