@@ -387,7 +387,10 @@ test('sleep: stages join into a night and overlaps count once', () => {
 test('a logo goes by the address, not the name', () => {
   assert.equal(brandOf(['https://claude.ai/api/mcp/auth_callback']), 'claude');
   assert.equal(brandOf(['https://chatgpt.com/connector_platform_oauth_redirect']), 'chatgpt');
-  for (const uris of [[], ['https://claude.ai.evil.example/'], ['http://claude.ai/'], ['https://claude.ai/', 'https://evil.example/'], ['nonsense']]) {
+  assert.equal(brandOf(['https://callback.mistral.ai/v1/integrations_auth/oauth2_callback']), 'mistral');
+  assert.equal(brandOf(['https://www.perplexity.ai/rest/connections/oauth_callback', 'https://enterprise.perplexity.ai/rest/connections/oauth_callback']), 'perplexity');
+  assert.equal(brandOf(['https://grok.com/connectors-oauth-exchange-code/', 'https://console.x.ai/connectors-oauth-exchange-code/']), 'grok');
+  for (const uris of [[], ['https://claude.ai.evil.example/'], ['https://callback.mistral.ai.evil.example/'], ['https://www.perplexity.ai.evil.example/'], ['https://notgrok.com/'], ['https://claude.ai/', 'https://grok.com/'], ['http://claude.ai/'], ['https://claude.ai/', 'https://evil.example/'], ['nonsense']]) {
     assert.equal(brandOf(uris), null, uris.join());
   }
 });

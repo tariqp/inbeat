@@ -8,7 +8,7 @@
 
 <p align="center"><strong>Your Apple Health data in your own AI agent, and your agent's workouts on your Apple Watch.</strong></p>
 
-inbeat is a small open-source bridge between Apple Health and the AI agent you already use: Claude, ChatGPT, or anything else that speaks [MCP](https://modelcontextprotocol.io). It does two things:
+inbeat is a small open-source bridge between Apple Health and the AI agent you already use: Claude, ChatGPT, Mistral Vibe, Perplexity, Grok, or anything else that speaks [MCP](https://modelcontextprotocol.io). It does two things:
 
 - **Read.** Your agent can look up the Health data you choose to share (workouts, heart rate, sleep and so on) and analyze it however you ask.
 - **Send to watch.** When your agent proposes a session, it can send it to your Apple Watch as a structured workout, ready to start from the Workout app.
@@ -50,7 +50,7 @@ The server keeps a copy of what you share because agents ask when your phone is 
 
 ### Reports
 
-An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. The app notifies you when your night or a workout has synced, or on the days you choose, and a tap opens Claude or ChatGPT with your question. Under **Reports** you can change the three you start with and add your own.
+An agent only answers when asked; a server cannot wake it over MCP. So the phone does the asking. The app notifies you when your night or a workout has synced, or on the days you choose, and a tap opens Claude, ChatGPT, Vibe, Perplexity or Grok with your question. Under **Reports** you can change the three you start with and add your own.
 
 To get a report without tapping, schedule a task in an agent that supports it. `get_overview` tells the agent whether last night has arrived (`last_night_ready`).
 
@@ -102,4 +102,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). inbeat stays small on purpose: ideas tha
 
 [MIT](LICENSE)
 
-The Claude and ChatGPT logos in the app belong to Anthropic and OpenAI and are not covered by it. They only show which agent is connected; inbeat is not affiliated with either.
+The Claude, ChatGPT, Mistral, Perplexity and Grok logos in the app belong to Anthropic, OpenAI, Mistral AI, Perplexity and xAI and are not covered by it. They only show which agent is connected; inbeat is not affiliated with any of them.

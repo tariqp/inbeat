@@ -4,6 +4,11 @@ const HOSTS: Record<string, string> = {
   'claude.com': 'claude',
   'chatgpt.com': 'chatgpt',
   'chat.openai.com': 'chatgpt',
+  'callback.mistral.ai': 'mistral',
+  'www.perplexity.ai': 'perplexity',
+  'enterprise.perplexity.ai': 'perplexity',
+  'grok.com': 'grok',
+  'console.x.ai': 'grok',
 };
 
 /** Goes by address, because anyone can call an agent Claude. Null if any address is somewhere else. */

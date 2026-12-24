@@ -3,15 +3,34 @@ import UserNotifications
 
 /// The agent apps a report can open.
 enum AgentApp: String, Codable, CaseIterable, Identifiable {
-    case claude, chatgpt
+    case claude, chatgpt, mistral, perplexity, grok
     var id: String { rawValue }
-    var name: String { self == .claude ? "Claude" : "ChatGPT" }
+    var name: String {
+        switch self {
+        case .claude: "Claude"
+        case .chatgpt: "ChatGPT"
+        case .mistral: "Vibe"
+        case .perplexity: "Perplexity"
+        case .grok: "Grok"
+        }
+    }
 
-    /// In the asset catalog. The logos belong to Anthropic and OpenAI.
+    /// In the asset catalog. The logos belong to the companies behind the agents.
     var logo: String { "agent-\(rawValue)" }
 
+    /// Takes the question as q.
+    private var page: String {
+        switch self {
+        case .claude: "https://claude.ai/new"
+        case .chatgpt: "https://chatgpt.com/"
+        case .mistral: "https://chat.mistral.ai/chat"
+        case .perplexity: "https://www.perplexity.ai/search"
+        case .grok: "https://grok.com/"
+        }
+    }
+
     func link(asking question: String) -> URL {
-        var parts = URLComponents(string: self == .claude ? "https://claude.ai/new" : "https://chatgpt.com/")!
+        var parts = URLComponents(string: page)!
         parts.queryItems = [URLQueryItem(name: "q", value: question)]
         // A plain + would arrive as a space.
         parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")

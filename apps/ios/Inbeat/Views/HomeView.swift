@@ -22,7 +22,7 @@ struct HomeView: View {
             Card(title: "Agents") {
                 ForEach(model.agents) { agent in
                     NavigationLink { AgentView(agent: agent) } label: {
-                        Row(icon: agent.logo == nil ? "sparkles" : nil, image: agent.logo, title: agent.name, detail: agent.activity) { Chevron() }
+                        Row(icon: agent.logo == nil ? "sparkles" : nil, image: agent.logo, title: agent.title, detail: agent.activity) { Chevron() }
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("agent_row")
                     Line()
@@ -54,7 +54,10 @@ struct HomeView: View {
 }
 
 extension API.Agent {
-    var logo: String? { brand.flatMap(AgentApp.init)?.logo }
+    private var app: AgentApp? { brand.flatMap(AgentApp.init) }
+    var logo: String? { app?.logo }
+    /// Some agents register with a technical name, such as mistral-mcp-client.
+    var title: String { app?.name ?? name }
     var activity: String {
         guard let lastAction, let lastUsedAt else { return canSend ? "Can read and send workouts" : "Can read" }
         return "\(lastAction) · \(Date(timeIntervalSince1970: lastUsedAt / 1000).formatted(.relative(presentation: .named)))"
@@ -67,7 +70,7 @@ struct AgentView: View {
     let agent: API.Agent
 
     var body: some View {
-        Page(title: agent.name) {
+        Page(title: agent.title) {
             Card {
                 Row(icon: "heart", title: "Reads your Health data") { EmptyView() }
                 if agent.canSend { Line(); Row(icon: "applewatch", title: "Sends workouts to your watch") { EmptyView() } }
