@@ -1,5 +1,5 @@
 import type { HourRow, Row } from './store.ts';
-import { localDay, localIso } from './time.ts';
+import { addDays, localDay, localIso } from './time.ts';
 
 export const round = (n: number, digits = 1) => Math.round(n * 10 ** digits) / 10 ** digits;
 
@@ -59,6 +59,54 @@ export function workoutCourse(row: Row, heart: { at: number; value: number }[]) 
     course.heart_rate_bpm = Array.from(sums, (sum) => (sum ? Math.round(sum.total / sum.n) : null));
   }
   return { step_seconds: step, ...course };
+}
+
+type Reading = { at: number; value: number };
+
+/** Where zones 2 to 5 begin, for someone whose own zones are not known. */
+export const estimatedZones = (highest: number) => [0.6, 0.7, 0.8, 0.9].map((share) => Math.round(highest * share));
+
+/** Milliseconds in each zone. limits are where zone 2 and up begin. A reading holds until the next, for a minute at most, so gaps do not count. */
+export function zoneTimes(heart: Reading[], end: number, limits: number[]) {
+  const times = Array<number>(limits.length + 1).fill(0);
+  heart.forEach(({ at, value }, i) => {
+    times[limits.filter((limit) => value >= limit).length]! += Math.min((heart[i + 1]?.at ?? end) - at, 60_000);
+  });
+  return times;
+}
+
+/** Adds workouts up per sport, and per sport in each week from Monday. Without limits there are no zones. */
+export function trainingSummary(workouts: { row: Row; heart: Reading[] }[], limits: number[] | undefined, tz: string) {
+  const empty = { workouts: 0, seconds: 0, meters: 0, kcal: 0, noHeart: 0, zones: [] as number[] };
+  const sports = new Map<string, typeof empty>();
+  const weeks = new Map<string, typeof sports>();
+  for (const { row, heart } of workouts) {
+    const data = JSON.parse(row.data!) as Workout & { duration_seconds?: number; distance_meters?: number; active_energy_kcal?: number };
+    const zones = limits && heart.length ? zoneTimes(heart, row.end_at, limits) : [];
+    const day = localDay(row.start_at, tz);
+    const monday = addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
+    if (!weeks.has(monday)) weeks.set(monday, new Map());
+    for (const group of [sports, weeks.get(monday)!]) {
+      const sum = group.get(data.sport) ?? { ...empty };
+      group.set(data.sport, sum);
+      sum.workouts++;
+      sum.seconds += data.duration_seconds ?? (row.end_at - row.start_at) / 1000;
+      sum.meters += data.distance_meters ?? 0;
+      sum.kcal += data.active_energy_kcal ?? 0;
+      if (!heart.length) sum.noHeart++;
+      if (zones.length) sum.zones = zones.map((ms, i) => ms + (sum.zones[i] ?? 0));
+    }
+  }
+  const rows = (group: typeof sports) => [...group].map(([sport, sum]) => ({
+    sport,
+    workouts: sum.workouts,
+    minutes: round(sum.seconds / 60),
+    ...(sum.meters && { distance_meters: Math.round(sum.meters) }),
+    ...(sum.kcal && { active_energy_kcal: Math.round(sum.kcal) }),
+    ...(sum.zones.length && { zone_minutes: sum.zones.map((ms) => round(ms / 60_000)) }),
+    ...(sum.noHeart && { workouts_without_heart_rate: sum.noHeart }),
+  }));
+  return { sports: rows(sports), weeks: [...weeks].map(([week_from, group]) => ({ week_from, sports: rows(group) })) };
 }
 
 /** Joins stages less than three hours apart into nights. */

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import project from '../../../package.json' with { type: 'json' };
 import { METRIC_NAMES, METRICS } from './kinds.ts';
 import { planSchema } from './plan.ts';
-import { bucket, nights, round, summarize, workoutCourse, workoutSummary } from './reports.ts';
+import { bucket, estimatedZones, nights, round, summarize, trainingSummary, workoutCourse, workoutSummary } from './reports.ts';
 import type { Agent, Store } from './store.ts';
 import { addDays, dayStart, localDay, localIso, wholeHours } from './time.ts';
 
@@ -102,6 +102,46 @@ export async function createMcp(store: Store, auth: AuthInfo) {
       if (!row) return refuse('No such workout.');
       await used('Read a workout');
       return reply({ ...workoutSummary(row, tz), course: workoutCourse(row, await store.heartRate(userId, row.start_at, row.end_at)) });
+    });
+
+    server.registerTool('get_training_summary', {
+      title: 'Training summary',
+      description:
+        'Workouts added up per sport, and per sport in each week: how many, minutes, distance, energy and minutes in each heart rate zone. ' +
+        'Use it for how a week or a training block is going, instead of adding up get_workouts. ' +
+        'Pass zone_limits if you know the user\'s zones, or ask for them; otherwise zones are estimated from the highest heart rate in their workouts, ' +
+        'which is too low if they have not gone all out lately. Weeks start on Monday, those without workouts are left out, and the first and last can be partial.',
+      inputSchema: {
+        ...range,
+        zone_limits: z.array(z.number().int().min(40).max(250)).min(1).max(9)
+          .refine((limits) => limits.every((limit, i) => !i || limit > limits[i - 1]!), 'Must go up')
+          .optional().describe('The bpm at which zone 2, zone 3 and so on begin, e.g. [120, 140, 155, 170] for five zones'),
+      },
+      annotations: READ,
+    }, async (input) => {
+      const s = span(input);
+      if (addDays(s.from, 366) < s.to) return refuse('Ask for at most a year at a time.');
+      await used('Added up your training');
+      // The highest heart rate needs more than a week of workouts to mean something.
+      const since = Math.min(s.start, s.end - 90 * DAY);
+      const rows = await store.samples(userId, 'workout', since, s.end);
+      const workouts: Parameters<typeof trainingSummary>[0] = [];
+      for (const row of rows) {
+        if (row.start_at >= s.start) workouts.push({ row, heart: await store.heartRate(userId, row.start_at, row.end_at) });
+      }
+      let highest = 0;
+      for (const row of rows) highest = Math.max(highest, (JSON.parse(row.data!) as { max_heart_rate?: number }).max_heart_rate ?? 0);
+      for (const { heart } of workouts) for (const { value } of heart) highest = Math.max(highest, value);
+      const limits = input.zone_limits ?? (highest ? estimatedZones(highest) : undefined);
+      return reply({
+        from: s.from,
+        to: s.to,
+        zones: limits && {
+          limits_bpm: limits,
+          source: input.zone_limits ? 'given' : `estimated: 60, 70, 80 and 90% of ${Math.round(highest)} bpm, the highest in workouts since ${localDay(since, tz)}`,
+        },
+        ...trainingSummary(workouts, limits, tz),
+      });
     });
 
     server.registerTool('get_sleep', {

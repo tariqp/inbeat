@@ -14,7 +14,7 @@ import { type Db, openDb } from '../src/db.ts';
 import { fillDemo } from '../src/demo.ts';
 import { nonceFor } from '../src/identity.ts';
 import { KINDS } from '../src/kinds.ts';
-import { nights } from '../src/reports.ts';
+import { nights, trainingSummary, zoneTimes } from '../src/reports.ts';
 import { SCHEMA } from '../src/schema.ts';
 import { Store } from '../src/store.ts';
 import { addDays, dayStart, localDay, localIso } from '../src/time.ts';
@@ -159,7 +159,7 @@ test('from sign-in to a workout on the watch', async () => {
 
   const agent = await connectAgent(app);
   const { client, call } = await mcp(agent.access_token);
-  assert.equal((await client.listTools()).tools.length, 8);
+  assert.equal((await client.listTools()).tools.length, 9);
   assert.equal((await call('get_overview')).json().today, today);
   const days = (await call('get_metric', { metric: 'heart_rate', from: addDays(today, -1), to: today })).json().values;
   assert.deepEqual(days, [
@@ -234,6 +234,8 @@ test('users never see each other, and read only means read only', async () => {
   assert.ok(!(await client.listTools()).tools.some((t) => t.name === 'send_workout'));
   assert.deepEqual((await call('get_overview')).json().shared, []);
   assert.equal((await call('get_workouts')).json().workouts.length, 0);
+  const none = (await call('get_training_summary')).json();
+  assert.deepEqual([none.sports, none.weeks, none.zones], [[], [], undefined]);
 });
 
 test('consent is recorded with the words shown, and applied', async () => {
@@ -384,6 +386,34 @@ test('sleep: stages join into a night and overlaps count once', () => {
   assert.equal(night!.awake_minutes, 30);
 });
 
+test('time in zones: a reading holds until the next, for a minute at most', () => {
+  const heart = [[0, 119], [10, 120], [30, 150], [300, 150]].map(([s, value]) => ({ at: s! * 1000, value: value! }));
+  assert.deepEqual(zoneTimes(heart, 320_000, [120, 140]), [10_000, 20_000, 80_000]);
+});
+
+test('training adds up per sport and per week from Monday', () => {
+  const at = (day: string) => dayStart(day, TZ);
+  const workout = (day: string, data: object, bpm?: number) => ({
+    row: { id: day, start_at: at(day), end_at: at(day) + 60_000, value: null, data: JSON.stringify(data) },
+    heart: bpm ? [{ at: at(day), value: bpm }] : [],
+  });
+  const run = { sport: 'running', duration_seconds: 60, distance_meters: 200, active_energy_kcal: 10 };
+  // A Sunday, then the Monday and Tuesday after it.
+  const workouts = [workout('2026-12-06', run, 130), workout('2026-12-07', run), workout('2026-12-08', { sport: 'yoga' }, 90)];
+  const one = { sport: 'running', workouts: 1, minutes: 1, distance_meters: 200, active_energy_kcal: 10 };
+  const yoga = { sport: 'yoga', workouts: 1, minutes: 1, zone_minutes: [1, 0] };
+  assert.deepEqual(trainingSummary(workouts, [120], TZ), {
+    sports: [
+      { sport: 'running', workouts: 2, minutes: 2, distance_meters: 400, active_energy_kcal: 20, zone_minutes: [0, 1], workouts_without_heart_rate: 1 },
+      yoga,
+    ],
+    weeks: [
+      { week_from: '2026-11-30', sports: [{ ...one, zone_minutes: [0, 1] }] },
+      { week_from: '2026-12-07', sports: [{ ...one, workouts_without_heart_rate: 1 }, yoga] },
+    ],
+  });
+});
+
 test('a logo goes by the address, not the name', () => {
   assert.equal(brandOf(['https://claude.ai/api/mcp/auth_callback']), 'claude');
   assert.equal(brandOf(['https://chatgpt.com/connector_platform_oauth_redirect']), 'chatgpt');
@@ -409,5 +439,18 @@ test('the demo account has data for every kind, and filling it again adds nothin
   assert.ok(workouts.length > 5);
   const { course } = (await call('get_workout', { id: workouts[0].id })).json();
   assert.ok(course.heart_rate_bpm.length > 50 && course.pace_seconds_per_km.length > 50);
+
+  const summary = (await call('get_training_summary')).json();
+  assert.match(summary.zones.source, /^estimated/);
+  const [running] = summary.sports;
+  assert.equal(running.workouts, workouts.length);
+  assert.equal(running.distance_meters, workouts.reduce((sum: number, w: { distance_meters: number }) => sum + w.distance_meters, 0));
+  const inZones = running.zone_minutes.reduce((a: number, b: number) => a + b, 0);
+  assert.ok(Math.abs(inZones - running.minutes) < workouts.length, 'every minute of a run is in a zone');
+  const given = (await call('get_training_summary', { zone_limits: [100, 200] })).json();
+  assert.deepEqual(given.zones, { limits_bpm: [100, 200], source: 'given' });
+  assert.deepEqual([given.sports[0].zone_minutes[0], given.sports[0].zone_minutes[2]], [0, 0]);
+  assert.ok((await call('get_training_summary', { zone_limits: [150, 120] })).error, 'limits go up');
+  assert.ok((await call('get_training_summary', { from: '2020-01-01' })).error, 'a year at most');
   await store.deleteUser(id);
 });
