@@ -56,6 +56,12 @@ section .note { font-size: .925rem; margin-top: 20px; }
 .bars .hard { height: 100%; flex: 1.2; background: var(--hard); }
 .bars .easy { height: 34%; background: var(--easy); }
 
+.agents { padding-block: 28px; border-block: 1px solid var(--line); }
+.agents h2 { font-size: .925rem; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-bottom: 16px; }
+.agents ul { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 36px; list-style: none; padding: 0; }
+.agents li { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.agents .more { font-weight: 400; color: var(--muted); }
+
 .feature { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 96px); align-items: center; }
 .flip > :first-child { order: 1; }
 /* The lower part of both screens is empty. */

@@ -102,4 +102,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). inbeat stays small on purpose: ideas tha
 
 [MIT](LICENSE)
 
-The Claude, ChatGPT, Mistral, Perplexity and Grok logos in the app belong to Anthropic, OpenAI, Mistral AI, Perplexity and xAI and are not covered by it. They only show which agent is connected; inbeat is not affiliated with any of them.
+The Claude, ChatGPT, Mistral, Perplexity and Grok logos in the app and on the website belong to Anthropic, OpenAI, Mistral AI, Perplexity and xAI and are not covered by it. They only show which agent is connected or can be used; inbeat is not affiliated with any of them.

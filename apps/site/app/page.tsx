@@ -1,4 +1,4 @@
-import { Footer, GitHub, SOURCE, Themed } from './parts';
+import { Agents, Footer, GitHub, SOURCE, Themed } from './parts';
 
 const GUIDE = `${SOURCE}/blob/main/docs/self-hosting.md`;
 const START = `# with .env and compose.yml from the guide
@@ -41,6 +41,8 @@ export default function Home() {
             <figcaption>An example. The answers come from your agent.</figcaption>
           </figure>
         </section>
+
+        <Agents />
 
         <section className="wrap feature">
           <div>
