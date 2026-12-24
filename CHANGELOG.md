@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/tariqp/inbeat/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **server:** add a training summary with time in heart rate zones ([7d5998d](https://github.com/tariqp/inbeat/commit/7d5998da82a70896d2b822253b2e45d8ac71d152))
+* **server:** add a training summary with time in heart rate zones ([c062377](https://github.com/tariqp/inbeat/commit/c0623771cff676fcb8bd3591fdd762d37ba1f570))
+
+
+### Bug Fixes
+
+* **ios:** sync again after the phone is unlocked ([a1dc698](https://github.com/tariqp/inbeat/commit/a1dc698875e50d1791ce234d55d00a79193b2de8))
+* **ios:** sync again after the phone is unlocked ([ff1c2f9](https://github.com/tariqp/inbeat/commit/ff1c2f9b4a1b0714460f446ad2b4eb409996bf01))
+
 ## [0.4.0](https://github.com/tariqp/inbeat/compare/v0.3.0...v0.4.0) (2026-12-22)
 
 
