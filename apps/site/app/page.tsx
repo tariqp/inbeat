@@ -1,5 +1,6 @@
 import { Footer, GitHub, SOURCE, Themed } from './parts';
 
+const APP_STORE = 'https://apps.apple.com/us/app/inbeat-health-for-agents/id6850642113';
 const GUIDE = `${SOURCE}/blob/main/docs/self-hosting.md`;
 const START = `# with .env and compose.yml from the guide
 docker compose up -d
@@ -26,10 +27,10 @@ export default function Home() {
             <h1>Your Apple Health, in the agent you already use.</h1>
             <p className="lead">inbeat lets Claude, ChatGPT or any MCP agent read the Health data you choose, and send workouts to your Apple Watch.</p>
             <p className="actions">
-              <a className="button" href={SOURCE} data-testid="hero_source">Get the source</a>
+              <a className="button" href={APP_STORE} data-testid="hero_app_store">Get it on the App Store</a>
               <a className="button quiet" href={GUIDE} data-testid="hero_own_server">Run your server</a>
             </p>
-            <p className="note" data-testid="release_status">Open source, in early development. Not in the App Store yet.</p>
+            <p className="note" data-testid="release_status">For iPhone, with your own server or any hosted one. Open source, in early development.</p>
           </div>
           <figure className="chat" aria-label="Example conversation with an agent">
             <p className="you">How did my easy runs go this month?</p>
@@ -65,6 +66,7 @@ export default function Home() {
             <h2>Your data, on your server</h2>
             <p>There is no inbeat cloud. You run one small container with a SQLite file, enter its address in the app, and your Health data is stored only on your phone and your machine.</p>
             <p>You need Docker and a domain. <a href={GUIDE} data-testid="own_guide">The guide</a> covers https, home servers without open ports, backups and updates.</p>
+            <p>Someone you trust already hosts an inbeat server? Enter its URL in the app, with the sign-in code they give you.</p>
           </div>
           <pre tabIndex={0} aria-label="Commands to start the server"><code>{START}</code></pre>
         </section>
